@@ -9,7 +9,15 @@ load_dotenv(BASE_DIR / ".env")
 
 DATA_PATH = Path(os.getenv("DATASET_PATH", BASE_DIR / "data" / "Crop_recommendation.csv"))
 DATABASE_PATH = Path(os.getenv("DATABASE_PATH", BASE_DIR / "data" / "smartcrop.db"))
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATABASE_PATH.as_posix()}").strip()
+
+_raw_db_url = os.getenv("DATABASE_URL", "").strip()
+if _raw_db_url.startswith("postgres://"):
+    _raw_db_url = "postgresql+psycopg://" + _raw_db_url[len("postgres://"):]
+elif _raw_db_url.startswith("postgresql://") and "+psycopg" not in _raw_db_url:
+    _raw_db_url = "postgresql+psycopg://" + _raw_db_url[len("postgresql://"):]
+
+DATABASE_URL = _raw_db_url or f"sqlite:///{DATABASE_PATH.as_posix()}"
+IS_RENDER = os.getenv("RENDER", "").strip().lower() in ("1", "true", "yes")
 
 MODEL_DIR = BASE_DIR / "models"
 MODEL_PATH = MODEL_DIR / "crop_rf_model.joblib"

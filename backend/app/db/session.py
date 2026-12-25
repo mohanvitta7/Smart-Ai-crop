@@ -5,6 +5,7 @@ and falls back cleanly to local SQLite for zero-dependency development and tests
 """
 from collections.abc import Generator
 import logging
+import os
 
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -20,13 +21,20 @@ class Base(DeclarativeBase):
 
 def _build_engine(url: str):
     is_sqlite = url.startswith("sqlite")
+    if config.IS_RENDER and is_sqlite and not os.getenv("ALLOW_EPHEMERAL_SQLITE"):
+        raise RuntimeError(
+            "Refusing to use Render's temporary filesystem for SQLite in production. "
+            "Set DATABASE_URL to your Neon PostgreSQL connection string."
+        )
     kwargs: dict = {"pool_pre_ping": True}
     if is_sqlite:
         config.DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
         kwargs["connect_args"] = {"check_same_thread": False}
     else:
-        kwargs["pool_size"] = 10
-        kwargs["max_overflow"] = 20
+        # Tuned for Neon Serverless PostgreSQL + Render Free Web Service
+        kwargs["pool_size"] = 3
+        kwargs["max_overflow"] = 5
+        kwargs["pool_recycle"] = 300
     engine = create_engine(url, **kwargs)
     if is_sqlite:
         @event.listens_for(engine, "connect")
