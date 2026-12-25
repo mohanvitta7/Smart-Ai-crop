@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: smartcrop-postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: smartcrop
+      POSTGRES_USER: smartcrop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_this_strong_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - smartcrop_pgdata:/var/lib/postgresql/data
+      - ./backend/migrations/001_postgis_schema.sql:/docker-entrypoint-initdb.d/001_postgis_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartcrop -d smartcrop"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: smartcrop-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://smartcrop:${POSTGRES_PASSWORD:-change_this_strong_password}@db:5432/smartcrop
+      WEATHERAPI_KEY: ${WEATHERAPI_KEY:-}
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-}
+      DATA_GOV_IN_API_KEY: ${DATA_GOV_IN_API_KEY:-}
+      IMD_API_TOKEN: ${IMD_API_TOKEN:-}
+      ENABLE_SCHEDULER: ${ENABLE_SCHEDULER:-true}
+      SCHEDULER_INTERVAL_MINUTES: ${SCHEDULER_INTERVAL_MINUTES:-60}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    container_name: smartcrop-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  smartcrop_pgdata:

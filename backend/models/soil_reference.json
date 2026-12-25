@@ -1,0 +1,47 @@
+{
+  "basis": "25th and 75th percentile of the training dataset values",
+  "ranges": {
+    "N": {
+      "min": 0.0,
+      "max": 140.0,
+      "low_below": 21.0,
+      "high_above": 84.25
+    },
+    "P": {
+      "min": 5.0,
+      "max": 145.0,
+      "low_below": 28.0,
+      "high_above": 68.0
+    },
+    "K": {
+      "min": 5.0,
+      "max": 205.0,
+      "low_below": 20.0,
+      "high_above": 49.0
+    },
+    "temperature": {
+      "min": 8.83,
+      "max": 43.68,
+      "low_below": 22.77,
+      "high_above": 28.56
+    },
+    "humidity": {
+      "min": 14.26,
+      "max": 99.98,
+      "low_below": 60.26,
+      "high_above": 89.95
+    },
+    "ph": {
+      "min": 3.5,
+      "max": 9.94,
+      "low_below": 5.97,
+      "high_above": 6.92
+    },
+    "rainfall": {
+      "min": 20.21,
+      "max": 298.56,
+      "low_below": 64.55,
+      "high_above": 124.27
+    }
+  }
+}

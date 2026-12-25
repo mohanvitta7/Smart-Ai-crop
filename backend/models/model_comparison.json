@@ -1,0 +1,83 @@
+{
+  "evaluated_at": "2026-12-25T17:53:35+00:00",
+  "dataset_audit": {
+    "source_file": "Crop_recommendation.csv",
+    "rows": 2200,
+    "features": [
+      "N",
+      "P",
+      "K",
+      "temperature",
+      "humidity",
+      "ph",
+      "rainfall"
+    ],
+    "classes": 22,
+    "class_min_count": 100,
+    "class_max_count": 100,
+    "balanced": true,
+    "missing_values": 0,
+    "duplicate_rows": 0,
+    "feature_only_duplicates": 0,
+    "nearest_neighbor_same_label_rate": 0.9768,
+    "nearest_neighbor_median_dist_scaled": 0.3765,
+    "leakage_assessment": "No exact duplicate leakage between train and test. However, the 1-NN same-label rate is 97.7%, showing unusually clean cluster separation typical of synthetic/benchmark data rather than noisy Andhra Pradesh or Telangana farm trials."
+  },
+  "models": {
+    "random_forest": {
+      "algorithm": "RandomForestClassifier",
+      "n_estimators": 100,
+      "holdout_accuracy": 0.9955,
+      "holdout_precision_macro": 0.9957,
+      "holdout_recall_macro": 0.9955,
+      "holdout_f1_macro": 0.9955,
+      "cv_5fold_mean": 0.9955,
+      "cv_5fold_std": 0.0032,
+      "cv_5fold_scores": [
+        0.9955,
+        0.9932,
+        1.0,
+        0.9977,
+        0.9909
+      ],
+      "feature_importances": {
+        "N": 0.0964,
+        "P": 0.1508,
+        "K": 0.1754,
+        "temperature": 0.0724,
+        "humidity": 0.2242,
+        "ph": 0.0506,
+        "rainfall": 0.2302
+      }
+    },
+    "xgboost": {
+      "algorithm": "XGBClassifier",
+      "n_estimators": 120,
+      "holdout_accuracy": 0.9886,
+      "holdout_precision_macro": 0.9894,
+      "holdout_recall_macro": 0.9886,
+      "holdout_f1_macro": 0.9885,
+      "cv_5fold_mean": 0.9941,
+      "cv_5fold_std": 0.0034,
+      "cv_5fold_scores": [
+        0.9909,
+        0.9909,
+        0.9932,
+        1.0,
+        0.9955
+      ],
+      "feature_importances": {
+        "N": 0.1511,
+        "P": 0.1783,
+        "K": 0.1635,
+        "temperature": 0.0702,
+        "humidity": 0.1848,
+        "ph": 0.0283,
+        "rainfall": 0.2238
+      }
+    }
+  },
+  "selected_primary_ml": "random_forest",
+  "selection_rationale": "Random Forest is kept as primary ML estimator for continuity with the verified baseline and strong probability calibration; XGBoost is available as an evaluated comparison engine. BOTH models are wrapped inside the SmartCrop Hybrid Engine which enforces verified AP/TS 4-month crop durations, seasonal suitability, soil compatibility, and regional climate rules.",
+  "regional_applicability_warning": "High Kaggle benchmark CV accuracy (>99%) does NOT measure field accuracy in Andhra Pradesh or Telangana. N/P/K units and rainfall period in the Kaggle CSV are undocumented."
+}

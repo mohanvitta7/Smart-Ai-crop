@@ -1,0 +1,514 @@
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { api, apiV2 } from "../lib/api";
+import { useI18n } from "../lib/i18n";
+import { SAMPLE } from "../lib/sample";
+import { useResult } from "../lib/store";
+import { Notice, PageHeader, fmtTime } from "../components/ui";
+import type {
+  District,
+  Health,
+  LocationCandidate,
+  SoilSource,
+  StateEntry,
+  Subdistrict,
+  WeatherResult,
+} from "../types";
+import { buildWeatherInput, WeatherRequestTracker } from "../lib/weatherState.js";
+
+type Mode = "automatic" | "manual";
+const EMPTY = { state: "", district: "", subdistrict: "", village: "", N: "", P: "", K: "", ph: "", temperature: "", humidity: "", rainfall: "" };
+type Form = typeof EMPTY;
+
+const LIMITS: Record<string, [string, number, number]> = {
+  N: ["Nitrogen (N)", 0, 300], P: ["Phosphorus (P)", 0, 300], K: ["Potassium (K)", 0, 400], ph: ["Soil pH", 0, 14],
+  temperature: ["Temperature (°C)", -10, 60], humidity: ["Humidity (%)", 0, 100], rainfall: ["Rainfall (mm)", 0, 3000],
+};
+
+export default function Recommend() {
+  const { t } = useI18n();
+  const nav = useNavigate();
+  const { setResult } = useResult();
+  const [states, setStates] = useState<StateEntry[]>([]);
+  const [districts, setDistricts] = useState<District[]>([]);
+  const [subdistricts, setSubdistricts] = useState<Subdistrict[]>([]);
+  const [health, setHealth] = useState<Health | null>(null);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [subdistrictErr, setSubdistrictErr] = useState<string | null>(null);
+  const [f, setF] = useState<Form>(EMPTY);
+  const [mode, setMode] = useState<Mode>("automatic");
+  const [provider, setProvider] = useState("open-meteo");
+  const [weather, setWeather] = useState<WeatherResult | null>(null);
+  const [weatherCoordinates, setWeatherCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [coordinateSource, setCoordinateSource] = useState<"browser" | "search" | null>(null);
+  const [locationCandidates, setLocationCandidates] = useState<LocationCandidate[]>([]);
+  const [locationSearchErr, setLocationSearchErr] = useState<string | null>(null);
+  const [locationSearching, setLocationSearching] = useState(false);
+  const [searchEnabled, setSearchEnabled] = useState(false);
+  const [soilSource, setSoilSource] = useState<SoilSource>("manual_entry");
+  const locationSearchRequests = useRef(0);
+  const weatherRequests = useRef(new WeatherRequestTracker());
+  const [wLoading, setWLoading] = useState(false);
+  const [wErr, setWErr] = useState<string | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [isSample, setIsSample] = useState(false);
+
+  useEffect(() => {
+    apiV2.priorityStates().then((value) => setStates(value.states.map((s) => ({
+      code: s.code,
+      name: s.name,
+      type: s.type as "state" | "union_territory",
+    })))).catch((e: Error) => setLoadErr(e.message));
+    api.health().then(setHealth).catch(() => undefined);
+    return () => weatherRequests.current.invalidate();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setDistricts([]);
+    if (!states.some((state) => state.name === f.state)) return;
+    api.districtsForState(f.state).then(({ districts: next }) => {
+      if (!cancelled) setDistricts(next);
+    }).catch((e: Error) => {
+      if (!cancelled) setLoadErr(e.message);
+    });
+    return () => { cancelled = true; };
+  }, [f.state, states]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setSubdistricts([]);
+    setSubdistrictErr(null);
+    const district = districts.find((item) => item.name === f.district);
+    if (!district) return;
+    api.subdistricts(district.code).then(({ subdistricts: next }) => {
+      if (!cancelled) setSubdistricts(next);
+    }).catch(() => {
+      if (!cancelled) setSubdistrictErr("Official subdistrict data is temporarily unavailable; locality search is still available.");
+    });
+    return () => { cancelled = true; };
+  }, [f.district, districts]);
+
+  useEffect(() => {
+    const query = f.village.trim();
+    if (!searchEnabled || query.length < 2) {
+      setLocationCandidates([]);
+      setLocationSearchErr(null);
+      setLocationSearching(false);
+      return;
+    }
+    setLocationSearching(true);
+    const requestId = ++locationSearchRequests.current;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      api.searchLocations(query, { state: f.state, district: f.district, subdistrict: f.subdistrict })
+        .then(({ results }) => {
+          if (!cancelled && requestId === locationSearchRequests.current) {
+            setLocationCandidates(results);
+            setLocationSearchErr(null);
+            setLocationSearching(false);
+          }
+        })
+        .catch((e: Error) => {
+          if (!cancelled && requestId === locationSearchRequests.current) {
+            setLocationCandidates([]);
+            setLocationSearchErr(e.message);
+            setLocationSearching(false);
+          }
+        });
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [f.village, f.state, f.district, f.subdistrict, searchEnabled]);
+
+  const clearAutomaticWeather = () => {
+    weatherRequests.current.invalidate();
+    setWeather(null);
+    setWLoading(false);
+    setWErr(null);
+  };
+
+  const set = (k: keyof Form) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const value = e.target.value;
+    setIsSample(false);
+    setF((p) => {
+      const next = { ...p, [k]: value };
+      if (k === "state") {
+        next.district = "";
+        next.subdistrict = "";
+      }
+      if (k === "district") next.subdistrict = "";
+      return next;
+    });
+    if (k === "state" || k === "district" || k === "subdistrict" || k === "village") {
+      setWeatherCoordinates(null);
+      setCoordinateSource(null);
+      setLocationCandidates([]);
+      clearAutomaticWeather();
+    }
+    if (k === "village") {
+      setSearchEnabled(value.trim().length >= 2);
+      setLocationSearchErr(null);
+    }
+  };
+
+  const selectLocation = (candidate: LocationCandidate) => {
+    setF((p) => ({ ...p, village: candidate.name }));
+    setWeatherCoordinates({ latitude: candidate.latitude, longitude: candidate.longitude });
+    setCoordinateSource("search");
+    setSearchEnabled(false);
+    setLocationCandidates([]);
+    setLocationSearchErr(null);
+    setLocationSearching(false);
+    clearAutomaticWeather();
+  };
+
+  const useSample = () => {
+    setF({ ...EMPTY, ...SAMPLE });
+    setMode("manual");
+    setWeatherCoordinates(null);
+    setCoordinateSource(null);
+    setSearchEnabled(false);
+    setSoilSource("manual_entry");
+    clearAutomaticWeather();
+    setErrors([]);
+    setIsSample(true);
+  };
+
+  const switchToManual = () => {
+    setMode("manual");
+    clearAutomaticWeather();
+  };
+
+  const fetchWeather = async (coordinates = weatherCoordinates, refresh = false) => {
+    if (!coordinates && (!f.state || !f.district)) {
+      clearAutomaticWeather();
+      setWErr("Choose a state and district first.");
+      return;
+    }
+    const requestId = weatherRequests.current.begin();
+    setWLoading(true); setWErr(null); setWeather(null);
+    try {
+      const locationMethod: "browser_geolocation" | "geocoded_place" =
+        coordinateSource === "search" ? "geocoded_place" : "browser_geolocation";
+      const options = {
+        ...(coordinates ?? {}),
+        refresh,
+        subdistrict: f.subdistrict || undefined,
+        locationMethod,
+      };
+      const w = await api.weather(f.state, f.district, f.village, provider, options);
+      if (!weatherRequests.current.isCurrent(requestId)) return;
+      setWeather(w);
+    } catch (e) {
+      if (!weatherRequests.current.isCurrent(requestId)) return;
+      setWErr((e as Error).message);
+    } finally {
+      if (weatherRequests.current.isCurrent(requestId)) setWLoading(false);
+    }
+  };
+
+  const useBrowserLocation = () => {
+    clearAutomaticWeather();
+    setWeatherCoordinates(null);
+    setCoordinateSource(null);
+    if (!navigator.geolocation) {
+      setWErr("Browser location is not available. Choose a district or use manual weather entry.");
+      return;
+    }
+    const requestId = weatherRequests.current.begin();
+    setWLoading(true); setWErr(null); setWeather(null);
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      if (!weatherRequests.current.isCurrent(requestId)) return;
+      const coordinates = { latitude: coords.latitude, longitude: coords.longitude };
+      setWeatherCoordinates(coordinates);
+      setCoordinateSource("browser");
+      try {
+        const w = await api.weather(f.state, f.district, f.village, provider, {
+          ...coordinates,
+          subdistrict: f.subdistrict || undefined,
+          locationMethod: "browser_geolocation",
+        });
+        if (!weatherRequests.current.isCurrent(requestId)) return;
+        setWeather(w);
+      } catch (e) {
+        if (!weatherRequests.current.isCurrent(requestId)) return;
+        setWErr((e as Error).message);
+      } finally {
+        if (weatherRequests.current.isCurrent(requestId)) setWLoading(false);
+      }
+    }, (error) => {
+      if (!weatherRequests.current.isCurrent(requestId)) return;
+      const message = error.code === 1
+        ? "Location permission was denied. Choose a district or use manual weather entry."
+        : error.code === 3
+          ? "Browser location timed out. Try again or choose a district."
+          : "Browser location is unavailable. Choose a district or use manual weather entry.";
+      setWErr(message);
+      setWLoading(false);
+    }, { enableHighAccuracy: false, maximumAge: 60_000, timeout: 10_000 });
+  };
+
+  const validate = (): string[] => {
+    const out: string[] = [];
+    const values = mode === "automatic" && weather
+      ? { ...f, temperature: String(weather.temperature_c), humidity: String(weather.humidity_pct) }
+      : f;
+    for (const [key, [label, lo, hi]] of Object.entries(LIMITS)) {
+      const raw = values[key as keyof Form].trim();
+      const v = Number(raw);
+      if (raw === "" || Number.isNaN(v) || v < lo || v > hi) out.push(`${label} must be a number between ${lo} and ${hi}.`);
+    }
+    if (mode === "automatic" && !weather) out.push("Fetch the weather first, or switch to manual weather entry.");
+    if (mode === "automatic" && !weatherCoordinates && (!f.state || !f.district)) out.push("Choose a state and district, or use browser location for automatic weather.");
+    return out;
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const problems = validate();
+    setErrors(problems);
+    if (problems.length) return;
+    const weatherInput = buildWeatherInput(mode, f.temperature, f.humidity, weather);
+    if (!weatherInput) {
+      setErrors(["Fetch the weather first, or switch to manual weather entry."]);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const result = await api.recommend({
+        N: Number(f.N), P: Number(f.P), K: Number(f.K), ph: Number(f.ph),
+        temperature: weatherInput.temperature, humidity: weatherInput.humidity, rainfall: Number(f.rainfall),
+        state: f.state || null, district: f.district || null, subdistrict: f.subdistrict || null, village: f.village.trim() || null,
+        soil_source: soilSource,
+        weather_source: weatherInput.weather_source, is_sample_data: isSample,
+      });
+      setResult(result);
+      nav("/results");
+    } catch (err) {
+      setErrors([(err as Error).message]);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const list = districts;
+  const autoLocked = mode === "automatic";
+  const num = (k: keyof Form, step = "any") => ({ type: "number", inputMode: "decimal" as const, step, value: f[k], onChange: set(k), className: "field" });
+
+  return (
+    <>
+      <PageHeader title={t("rec.title")} subtitle="Fill in your location, soil and weather. The result comes from the trained Random Forest model on the server.">
+        <button type="button" className="btn-ghost" onClick={useSample}>{t("rec.sample")}</button>
+      </PageHeader>
+      <form onSubmit={submit} noValidate className="mx-auto grid max-w-6xl gap-6 px-4 py-8 lg:grid-cols-2">
+        {loadErr && <div className="lg:col-span-2"><Notice tone="error" title="Location data unavailable">{loadErr}</Notice></div>}
+        {isSample && <div className="lg:col-span-2"><Notice tone="warn" title="Sample data loaded">These are demonstration values chosen to show every feature, not measurements. Results will be marked as sample data.</Notice></div>}
+
+        <section className="card space-y-4">
+          <h2 className="text-xl font-bold text-forest-900">Location</h2>
+          <div>
+            <label className="label" htmlFor="country">Country</label>
+            <select id="country" className="field" value="India" disabled><option>India</option></select>
+          </div>
+          <div>
+            <label className="label" htmlFor="state">State (Andhra Pradesh &amp; Telangana)</label>
+            <select id="state" className="field" value={f.state} onChange={set("state")}>
+              <option value="">Select state…</option>
+              {states.map((state) => <option key={state.code} value={state.name}>{state.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="district">District</label>
+            <input id="district" className="field" list="india-districts" value={f.district} onChange={set("district")} disabled={!f.state} placeholder={f.state ? "Search districts" : "Choose a state first"} autoComplete="address-level2" />
+            <datalist id="india-districts">{list.map((district) => <option key={district.code} value={district.name} />)}</datalist>
+          </div>
+          <div>
+            <label className="label" htmlFor="subdistrict">Subdistrict / taluk (optional)</label>
+            <input id="subdistrict" className="field" list="india-subdistricts" value={f.subdistrict} onChange={set("subdistrict")} disabled={!f.district} placeholder={f.district ? "Search available subdistricts" : "Choose a district first"} />
+            <datalist id="india-subdistricts">{subdistricts.map((subdistrict) => <option key={subdistrict.code} value={subdistrict.name} />)}</datalist>
+            {subdistrictErr && <p className="hint">{subdistrictErr}</p>}
+          </div>
+          <div>
+            <label className="label" htmlFor="village">Village or town (optional)</label>
+            <input id="village" className="field" value={f.village} onChange={set("village")} placeholder="Search a village or town" maxLength={80} autoComplete="off" />
+            <p className="hint">Search results use Open-Meteo geocoding. If no result is selected, weather is resolved from the entered place and official district.</p>
+            {locationSearchErr && <p className="text-sm text-red-800" role="status">{locationSearchErr}</p>}
+            {locationCandidates.length > 0 && (
+              <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto rounded-xl border border-cream-300 bg-white p-2" role="listbox" aria-label="Location search results">
+                {locationCandidates.map((candidate) => (
+                  <li key={`${candidate.latitude},${candidate.longitude},${candidate.name}`}>
+                    <button type="button" className="w-full rounded-lg px-3 py-2 text-left hover:bg-leaf-100 focus:bg-leaf-100" role="option" aria-selected="false" onClick={() => selectLocation(candidate)}>
+                      <span className="block font-semibold">{candidate.label}</span>
+                      <span className="block text-xs text-forest-950/60">
+                        {candidate.district_match || !f.district ? candidate.source : `${candidate.source}; selected district was not identified by the geocoder`}
+                        {f.subdistrict && !candidate.subdistrict_match && "; selected subdistrict was not identified by the geocoder"}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {locationSearching && <p className="hint" role="status">Searching for matching locations…</p>}
+            {searchEnabled && !locationSearching && locationCandidates.length === 0 && !locationSearchErr && f.village.trim().length >= 2 && <p className="hint">No matching geocoding results found. Try removing the optional subdistrict filter or enter the locality manually.</p>}
+          </div>
+          <p className="rounded-lg bg-leaf-100 p-3 text-sm text-forest-900">
+            Selected: {[f.village, f.subdistrict, f.district, f.state, "India"].filter(Boolean).join(", ")}
+            {coordinateSource === "search" && " · Coordinates from selected search result"}
+          </p>
+        </section>
+
+        <section className="card space-y-4">
+          <h2 className="text-xl font-bold text-forest-900">Soil information</h2>
+          <div>
+            <label className="label" htmlFor="soil-source">Soil value source</label>
+            <select id="soil-source" className="field" value={soilSource} onChange={(e) => setSoilSource(e.target.value as SoilSource)}>
+              <option value="manual_entry">Manually entered</option>
+              <option value="lab_measured">Measured by soil lab / report</option>
+              <option value="external_record">External record</option>
+            </select>
+            <p className="hint">This records your declared source only; the app does not verify or retrieve soil measurements.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div><label className="label" htmlFor="N">Nitrogen (N)</label><input id="N" {...num("N")} /></div>
+            <div><label className="label" htmlFor="P">Phosphorus (P)</label><input id="P" {...num("P")} /></div>
+            <div><label className="label" htmlFor="K">Potassium (K)</label><input id="K" {...num("K")} /></div>
+            <div><label className="label" htmlFor="ph">Soil pH</label><input id="ph" {...num("ph", "0.1")} /></div>
+          </div>
+          <p className="hint">N, P and K use the same scale as the training dataset (roughly 0–140, 5–145 and 5–205). They are not kg/ha values from a Soil Health Card.</p>
+        </section>
+
+        <section className="card space-y-4 lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-bold text-forest-900">Weather information</h2>
+            <div className="inline-flex rounded-xl bg-cream-100 p-1" role="group" aria-label="Weather mode">
+              {(["automatic", "manual"] as Mode[]).map((m) => (
+                <button key={m} type="button" aria-pressed={mode === m} onClick={() => {
+                  if (m !== mode) clearAutomaticWeather();
+                  setMode(m);
+                }}
+                  className={`rounded-lg px-4 py-2 text-sm font-semibold ${mode === m ? "bg-forest-800 text-white" : "text-forest-900"}`}>
+                  {m === "automatic" ? "Automatic weather" : "Manual weather"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {mode === "automatic" && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-end gap-3">
+                {(health?.openweather_configured || health?.weatherapi_configured) && (
+                  <div>
+                    <label className="label" htmlFor="prov">Provider</label>
+                    <select id="prov" className="field" value={provider} onChange={(e) => { setProvider(e.target.value); clearAutomaticWeather(); }}>
+                      <option value="open-meteo">Open-Meteo (default)</option>
+                      {health?.weatherapi_configured && <option value="weatherapi">WeatherAPI.com</option>}
+                      {health?.openweather_configured && <option value="openweather">OpenWeather (current conditions)</option>}
+                    </select>
+                  </div>
+                )}
+                <button type="button" className="btn-ghost" onClick={useBrowserLocation} disabled={wLoading}>
+                  Use my location
+                </button>
+                <button type="button" className="btn-primary" onClick={() => fetchWeather(weatherCoordinates, Boolean(weather))} disabled={wLoading}>
+                  {wLoading ? "Fetching weather…" : weather ? "Refresh weather" : "Fetch weather"}
+                </button>
+                <button type="button" className="btn-ghost" onClick={switchToManual}>Enter weather manually instead</button>
+              </div>
+              {coordinateSource === "browser" && <p className="hint">Using browser-provided coordinates independently of the selected agricultural location.</p>}
+              {coordinateSource === "search" && <p className="hint">Using coordinates from the selected village or town result.</p>}
+              {wLoading && <p className="text-sm text-forest-950/70" role="status">Contacting the weather service…</p>}
+              {wErr && (
+                <Notice tone="error" title="Weather could not be retrieved">
+                  <p>{wErr}</p>
+                  <button type="button" className="btn-ghost mt-2" onClick={switchToManual}>Switch to manual weather entry</button>
+                </Notice>
+              )}
+              {weather && (
+                <div className="space-y-4 rounded-xl border border-leaf-400/50 bg-leaf-100 p-4 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-semibold text-forest-900">{weather.location.label}</p>
+                      <p className="text-forest-950/70">{weather.source_label} · {weather.data_kind}</p>
+                    </div>
+                    {weather.weather_icon_url && <img src={weather.weather_icon_url} width="56" height="56" alt={weather.weather_description ?? "Weather condition"} />}
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="rounded-lg bg-white/70 p-3"><p className="hint">Temperature</p><p className="text-lg font-bold">{weather.temperature_c} °C</p></div>
+                    <div className="rounded-lg bg-white/70 p-3"><p className="hint">Humidity</p><p className="text-lg font-bold">{weather.humidity_pct}%</p></div>
+                    <div className="rounded-lg bg-white/70 p-3"><p className="hint">Wind speed</p><p className="text-lg font-bold">{weather.wind_speed_kph ?? "n/a"} km/h</p></div>
+                    <div className="rounded-lg bg-white/70 p-3"><p className="hint">Cloud cover</p><p className="text-lg font-bold">{weather.cloud_cover_pct ?? "n/a"}{weather.cloud_cover_pct == null ? "" : "%"}</p></div>
+                    <div className="rounded-lg bg-white/70 p-3"><p className="hint">Conditions</p><p className="text-lg font-bold capitalize">{weather.weather_description ?? "Not provided"}</p></div>
+                    <div className="rounded-lg bg-white/70 p-3"><p className="hint">Current precipitation (reference)</p><p className="text-lg font-bold">{weather.reference_precipitation.current_precipitation_mm ?? "n/a"} mm</p><p className="hint">{weather.reference_precipitation.current_value_description}</p></div>
+                  </div>
+                  <p className="text-forest-950/80">Observed: {fmtTime(weather.observed_at)} ({weather.observed_timezone}). Last retrieved: {fmtTime(weather.retrieved_at)}. {weather.location.note}</p>
+                  <div>
+                    <h3 className="font-semibold text-forest-900">7-day forecast</h3>
+                    {weather.daily_forecast.length > 0 ? (
+                      <div className="mt-2 grid grid-flow-col auto-cols-[minmax(145px,1fr)] gap-2 overflow-x-auto pb-2">
+                        {weather.daily_forecast.map((day) => (
+                          <article key={day.date} className="rounded-lg bg-white/70 p-3">
+                            <p className="font-semibold">{day.date}</p>
+                            <p>{day.max_temp_c ?? "n/a"}° / {day.min_temp_c ?? "n/a"}°C</p>
+                            <p>Humidity: {day.humidity_pct ?? "n/a"}%</p>
+                            <p>Precipitation: {day.precipitation_mm ?? "n/a"} mm</p>
+                            <p>Rain probability: {day.rain_probability_pct ?? "n/a"}%</p>
+                          </article>
+                        ))}
+                      </div>
+                    ) : <p className="hint mt-1">This provider did not return a daily forecast.</p>}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className="label" htmlFor="temperature">Temperature (°C)</label>
+              <input id="temperature" {...num("temperature")} value={autoLocked ? String(weather?.temperature_c ?? "") : f.temperature} readOnly={autoLocked} placeholder={autoLocked ? "Fetched automatically" : ""} />
+            </div>
+            <div>
+              <label className="label" htmlFor="humidity">Humidity (%)</label>
+              <input id="humidity" {...num("humidity")} value={autoLocked ? String(weather?.humidity_pct ?? "") : f.humidity} readOnly={autoLocked} placeholder={autoLocked ? "Fetched automatically" : ""} />
+            </div>
+            <div>
+              <label className="label" htmlFor="rainfall">Rainfall (mm)</label>
+              <input id="rainfall" {...num("rainfall")} />
+            </div>
+          </div>
+          <Notice tone="warn" title="Why rainfall is always typed in">
+            <p>The Kaggle training data does not state the period its rainfall values cover, so a live weather-API figure cannot be matched to it. Enter the rainfall value you want the model to use. In automatic mode, the API’s precipitation is shown above for reference only.</p>
+          </Notice>
+        </section>
+
+        {errors.length > 0 && (
+          <div className="lg:col-span-2">
+            <Notice tone="error" title="Please fix the following">
+              <ul className="list-disc pl-5">{errors.map((e) => <li key={e}>{e}</li>)}</ul>
+            </Notice>
+          </div>
+        )}
+        <div className="lg:col-span-2 flex flex-wrap items-center gap-4">
+          <button type="submit" className="btn-primary px-8 py-3 text-base" disabled={submitting}>{submitting ? "Analysing…" : t("rec.submit")}</button>
+          <button type="button" className="btn-ghost" onClick={() => {
+            setF(EMPTY);
+            setWeatherCoordinates(null);
+            setCoordinateSource(null);
+            setSearchEnabled(false);
+            setLocationCandidates([]);
+            setLocationSearchErr(null);
+            setLocationSearching(false);
+            setSoilSource("manual_entry");
+            clearAutomaticWeather();
+            setErrors([]);
+            setIsSample(false);
+          }}>Clear form</button>
+        </div>
+      </form>
+    </>
+  );
+}

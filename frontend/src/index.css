@@ -1,0 +1,30 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Public+Sans:wght@400;500;600;700&display=swap");
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-cream-100 font-body text-forest-950 antialiased; }
+  h1, h2, h3 { @apply font-display tracking-tight; }
+  :focus-visible { @apply outline-none ring-2 ring-forest-600 ring-offset-2 ring-offset-cream-100; }
+}
+@layer components {
+  .card { @apply rounded-2xl bg-white border border-cream-200 p-5 sm:p-6; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-forest-800 text-white hover:bg-forest-700; }
+  .btn-ghost { @apply btn bg-white text-forest-800 border border-forest-800/25 hover:bg-leaf-100; }
+  .btn-gold { @apply btn bg-wheat-400 text-forest-950 hover:bg-wheat-500; }
+  .field { @apply w-full rounded-xl border border-forest-800/20 bg-white px-3.5 py-2.5 text-sm placeholder:text-forest-950/40 focus:border-forest-600; }
+  .field[readonly] { @apply bg-cream-100 text-forest-950/70; }
+  .label { @apply mb-1.5 block text-sm font-semibold text-forest-900; }
+  .hint { @apply mt-1 text-xs text-forest-950/60; }
+}
+
+/* One orchestrated moment: the crop rows draw in once when the home page loads. */
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.row-line { stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw 1.6s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .row-line { animation: none; stroke-dashoffset: 0; }
+  html { scroll-behavior: auto; }
+}

@@ -1,0 +1,63 @@
+{
+  "metadata": {
+    "updated_on": "2026-12-23",
+    "status": "source_catalog_only",
+    "note": "No state-wise crop, district-wise crop, soil-test, agro-climatic-zone, or seasonal crop records have been imported. Do not infer missing values."
+  },
+  "target_record_fields": [
+    "source_id",
+    "state",
+    "district",
+    "subdistrict",
+    "crop",
+    "season",
+    "soil_parameter",
+    "soil_value",
+    "unit",
+    "measurement_or_publication_date",
+    "retrieved_on"
+  ],
+  "sources": [
+    {
+      "id": "soil-health-card-portal",
+      "agency": "Department of Agriculture and Farmers Welfare, Government of India",
+      "url": "https://soilhealth.dac.gov.in/",
+      "candidate_data": [
+        "soil health card measurements and recommendations"
+      ],
+      "availability": "catalogued_not_imported",
+      "limitations": "Records represent submitted soil samples; no complete coordinate-based public lookup API was verified."
+    },
+    {
+      "id": "icar-crida",
+      "agency": "ICAR - Central Research Institute for Dryland Agriculture",
+      "url": "https://icar-crida.res.in/",
+      "candidate_data": [
+        "rainfed and climate-resilient agriculture research",
+        "crop and soil management publications"
+      ],
+      "availability": "catalogued_not_imported",
+      "limitations": "Research publications are not a validated, machine-readable nationwide district crop profile."
+    },
+    {
+      "id": "icar-research-technologies",
+      "agency": "Indian Council of Agricultural Research",
+      "url": "https://icar.org.in/en/research-and-technologies",
+      "candidate_data": [
+        "crop technologies and research publications"
+      ],
+      "availability": "catalogued_not_imported",
+      "limitations": "A source index, not a structured state-by-district seasonal crop dataset."
+    },
+    {
+      "id": "open-government-data-platform",
+      "agency": "Open Government Data Platform India",
+      "url": "https://www.data.gov.in/",
+      "candidate_data": [
+        "candidate government crop statistics and agricultural datasets"
+      ],
+      "availability": "catalogued_not_imported",
+      "limitations": "No particular dataset was selected or imported; portal access and licensing must be verified for each dataset."
+    }
+  ]
+}

@@ -1,0 +1,402 @@
+{
+  "planHash": "2157bb518e8044ef96dff781e2710d77a8e6b7a80c58657c4e7d2eacce90ba45",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-23T17:16:00.8729997Z",
+  "retryCount": 3,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 8268,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E smart-crop-frontend@1.0.0 test\r\n\u003E node --test tests/weather-state.test.js\r\n\r\nTAP version 13\r\n# Subtest: outdated weather responses are rejected after a newer request or location change\r\nok 1 - outdated weather responses are rejected after a newer request or location change\r\n  ---\r\n  duration_ms: 0.5889\r\n  type: \u0027test\u0027\r\n  ...\r\n# Subtest: manual inputs stay manual even when automatic weather was fetched earlier\r\nok 2 - manual inputs stay manual even when automatic weather was fetched earlier\r\n  ---\r\n  duration_ms: 0.5003\r\n  type: \u0027test\u0027\r\n  ...\r\n# Subtest: automatic inputs use fetched values rather than retained manual values\r\nok 3 - automatic inputs use fetched values rather than retained manual values\r\n  ---\r\n  duration_ms: 0.0936\r\n  type: \u0027test\u0027\r\n  ...\r\n1..3\r\n# tests 3\r\n# suites 0\r\n# pass 3\r\n# fail 0\r\n# cancelled 0\r\n# skipped 0\r\n# todo 0\r\n# duration_ms 68.0175\r\n",
+        "durationMs": 442,
+        "testResults": {
+          "testFramework": "unknown",
+          "runnerDetectedFrom": "none",
+          "testsTotal": 0,
+          "testsPassed": 0,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": true
+        }
+      },
+      {
+        "name": "tsc-no-emit",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "",
+        "durationMs": 2036
+      },
+      {
+        "name": "production-build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E smart-crop-frontend@1.0.0 build\r\n\u003E tsc --noEmit \u0026\u0026 vite build\r\n\r\n\u001B[36mvite v6.4.6 \u001B[32mbuilding for production...\u001B[36m\u001B[39m\r\ntransforming...\r\n\u001B[32m\u2713\u001B[39m 469 modules transformed.\r\nrendering chunks...\r\ncomputing gzip size...\r\n\u001B[2mdist/\u001B[22m\u001B[32mindex.html                       \u001B[39m\u001B[1m\u001B[2m  0.78 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:   0.48 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[35massets/index-BuP6jNxg.css        \u001B[39m\u001B[1m\u001B[2m 20.55 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:   4.61 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[36massets/api-zSK-KClA.js           \u001B[39m\u001B[1m\u001B[2m  1.61 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:   0.77 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[36massets/Fertilizer-CPS0fNw7.js    \u001B[39m\u001B[1m\u001B[2m  2.15 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:   0.91 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[36massets/SoilAnalysis-CGP5Cis_.js  \u001B[39m\u001B[1m\u001B[2m  2.77 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:   1.25 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[36massets/Home-lyLGwpeA.js          \u001B[39m\u001B[1m\u001B[2m  6.85 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:   2.60 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[36massets/About-C_e0oGkg.js         \u001B[39m\u001B[1m\u001B[2m  8.00 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:   3.15 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[36massets/Recommend-BA1jng0I.js     \u001B[39m\u001B[1m\u001B[2m 18.98 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:   5.87 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[36massets/index-8yxQA725.js         \u001B[39m\u001B[1m\u001B[2m192.55 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:  63.80 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[36massets/Results-CaK4DMSA.js       \u001B[39m\u001B[1m\u001B[2m398.24 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip: 110.07 kB\u001B[22m\r\n\u001B[32m\u2713 built in 2.04s\u001B[39m\r\n",
+        "durationMs": 4111
+      },
+      {
+        "name": "home-route-200",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022en\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Cmeta name=\u0022description\u0022 content=\u0022SMART CROP \u2013 Smart Farming Starts With Smart Decisions. Crop suggestions from soil and weather data for Andhra Pradesh and Telangana.\u0022 /\u003E\n    \u003Clink rel=\u0022icon\u0022 href=\u0022data:image/svg\u002Bxml,\u003Csvg xmlns=\u0027http://www.w3.org/2000/svg\u0027 viewBox=\u00270 0 100 100\u0027\u003E\u003Ctext y=\u0027.9em\u0027 font-size=\u002790\u0027\u003E\uD83C\uDF31\u003C/text\u003E\u003C/svg\u003E\u0022 /\u003E\n    \u003Ctitle\u003ESMART CROP \u2013 Smart Farming Starts With Smart Decisions\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.tsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n\n--- server output ---\n\r\n\u003E smart-crop-frontend@1.0.0 dev\r\n\u003E vite --host 127.0.0.1 --port 5173\r\n\r\n\r\n  \u001B[32m\u001B[1mVITE\u001B[22m v6.4.6\u001B[39m  \u001B[2mready in \u001B[0m\u001B[1m257\u001B[22m\u001B[2m\u001B[0m ms\u001B[22m\r\n\r\n  \u001B[32m\u279C\u001B[39m  \u001B[1mLocal\u001B[22m:   \u001B[36mhttp://127.0.0.1:\u001B[1m5173\u001B[22m/\u001B[39m\r\n",
+        "durationMs": 1039
+      },
+      {
+        "name": "recommend-route-200",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022en\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Cmeta name=\u0022description\u0022 content=\u0022SMART CROP \u2013 Smart Farming Starts With Smart Decisions. Crop suggestions from soil and weather data for Andhra Pradesh and Telangana.\u0022 /\u003E\n    \u003Clink rel=\u0022icon\u0022 href=\u0022data:image/svg\u002Bxml,\u003Csvg xmlns=\u0027http://www.w3.org/2000/svg\u0027 viewBox=\u00270 0 100 100\u0027\u003E\u003Ctext y=\u0027.9em\u0027 font-size=\u002790\u0027\u003E\uD83C\uDF31\u003C/text\u003E\u003C/svg\u003E\u0022 /\u003E\n    \u003Ctitle\u003ESMART CROP \u2013 Smart Farming Starts With Smart Decisions\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.tsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n\n--- server output ---\n\r\n\u003E smart-crop-frontend@1.0.0 dev\r\n\u003E vite --host 127.0.0.1 --port 5173\r\n\r\n\r\n  \u001B[32m\u001B[1mVITE\u001B[22m v6.4.6\u001B[39m  \u001B[2mready in \u001B[0m\u001B[1m246\u001B[22m\u001B[2m\u001B[0m ms\u001B[22m\r\n\r\n  \u001B[32m\u279C\u001B[39m  \u001B[1mLocal\u001B[22m:   \u001B[36mhttp://127.0.0.1:\u001B[1m5173\u001B[22m/\u001B[39m\r\n",
+        "durationMs": 1066
+      },
+      {
+        "name": "results-route-200",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022en\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Cmeta name=\u0022description\u0022 content=\u0022SMART CROP \u2013 Smart Farming Starts With Smart Decisions. Crop suggestions from soil and weather data for Andhra Pradesh and Telangana.\u0022 /\u003E\n    \u003Clink rel=\u0022icon\u0022 href=\u0022data:image/svg\u002Bxml,\u003Csvg xmlns=\u0027http://www.w3.org/2000/svg\u0027 viewBox=\u00270 0 100 100\u0027\u003E\u003Ctext y=\u0027.9em\u0027 font-size=\u002790\u0027\u003E\uD83C\uDF31\u003C/text\u003E\u003C/svg\u003E\u0022 /\u003E\n    \u003Ctitle\u003ESMART CROP \u2013 Smart Farming Starts With Smart Decisions\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.tsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n\n--- server output ---\n\r\n\u003E smart-crop-frontend@1.0.0 dev\r\n\u003E vite --host 127.0.0.1 --port 5173\r\n\r\n\r\n  \u001B[32m\u001B[1mVITE\u001B[22m v6.4.6\u001B[39m  \u001B[2mready in \u001B[0m\u001B[1m247\u001B[22m\u001B[2m\u001B[0m ms\u001B[22m\r\n\r\n  \u001B[32m\u279C\u001B[39m  \u001B[1mLocal\u001B[22m:   \u001B[36mhttp://127.0.0.1:\u001B[1m5173\u001B[22m/\u001B[39m\r\n",
+        "durationMs": 1048
+      },
+      {
+        "name": "soil-route-200",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022en\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Cmeta name=\u0022description\u0022 content=\u0022SMART CROP \u2013 Smart Farming Starts With Smart Decisions. Crop suggestions from soil and weather data for Andhra Pradesh and Telangana.\u0022 /\u003E\n    \u003Clink rel=\u0022icon\u0022 href=\u0022data:image/svg\u002Bxml,\u003Csvg xmlns=\u0027http://www.w3.org/2000/svg\u0027 viewBox=\u00270 0 100 100\u0027\u003E\u003Ctext y=\u0027.9em\u0027 font-size=\u002790\u0027\u003E\uD83C\uDF31\u003C/text\u003E\u003C/svg\u003E\u0022 /\u003E\n    \u003Ctitle\u003ESMART CROP \u2013 Smart Farming Starts With Smart Decisions\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.tsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n\n--- server output ---\n\r\n\u003E smart-crop-frontend@1.0.0 dev\r\n\u003E vite --host 127.0.0.1 --port 5173\r\n\r\n\r\n  \u001B[32m\u001B[1mVITE\u001B[22m v6.4.6\u001B[39m  \u001B[2mready in \u001B[0m\u001B[1m259\u001B[22m\u001B[2m\u001B[0m ms\u001B[22m\r\n\r\n  \u001B[32m\u279C\u001B[39m  \u001B[1mLocal\u001B[22m:   \u001B[36mhttp://127.0.0.1:\u001B[1m5173\u001B[22m/\u001B[39m\r\n",
+        "durationMs": 1036
+      },
+      {
+        "name": "fertilizer-route-200",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022en\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Cmeta name=\u0022description\u0022 content=\u0022SMART CROP \u2013 Smart Farming Starts With Smart Decisions. Crop suggestions from soil and weather data for Andhra Pradesh and Telangana.\u0022 /\u003E\n    \u003Clink rel=\u0022icon\u0022 href=\u0022data:image/svg\u002Bxml,\u003Csvg xmlns=\u0027http://www.w3.org/2000/svg\u0027 viewBox=\u00270 0 100 100\u0027\u003E\u003Ctext y=\u0027.9em\u0027 font-size=\u002790\u0027\u003E\uD83C\uDF31\u003C/text\u003E\u003C/svg\u003E\u0022 /\u003E\n    \u003Ctitle\u003ESMART CROP \u2013 Smart Farming Starts With Smart Decisions\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.tsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n\n--- server output ---\n\r\n\u003E smart-crop-frontend@1.0.0 dev\r\n\u003E vite --host 127.0.0.1 --port 5173\r\n\r\n\r\n  \u001B[32m\u001B[1mVITE\u001B[22m v6.4.6\u001B[39m  \u001B[2mready in \u001B[0m\u001B[1m236\u001B[22m\u001B[2m\u001B[0m ms\u001B[22m\r\n\r\n  \u001B[32m\u279C\u001B[39m  \u001B[1mLocal\u001B[22m:   \u001B[36mhttp://127.0.0.1:\u001B[1m5173\u001B[22m/\u001B[39m\r\n",
+        "durationMs": 1037
+      },
+      {
+        "name": "about-route-200",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022en\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Cmeta name=\u0022description\u0022 content=\u0022SMART CROP \u2013 Smart Farming Starts With Smart Decisions. Crop suggestions from soil and weather data for Andhra Pradesh and Telangana.\u0022 /\u003E\n    \u003Clink rel=\u0022icon\u0022 href=\u0022data:image/svg\u002Bxml,\u003Csvg xmlns=\u0027http://www.w3.org/2000/svg\u0027 viewBox=\u00270 0 100 100\u0027\u003E\u003Ctext y=\u0027.9em\u0027 font-size=\u002790\u0027\u003E\uD83C\uDF31\u003C/text\u003E\u003C/svg\u003E\u0022 /\u003E\n    \u003Ctitle\u003ESMART CROP \u2013 Smart Farming Starts With Smart Decisions\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.tsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n\n--- server output ---\n\r\n\u003E smart-crop-frontend@1.0.0 dev\r\n\u003E vite --host 127.0.0.1 --port 5173\r\n\r\n\r\n  \u001B[32m\u001B[1mVITE\u001B[22m v6.4.6\u001B[39m  \u001B[2mready in \u001B[0m\u001B[1m254\u001B[22m\u001B[2m\u001B[0m ms\u001B[22m\r\n\r\n  \u001B[32m\u279C\u001B[39m  \u001B[1mLocal\u001B[22m:   \u001B[36mhttp://127.0.0.1:\u001B[1m5173\u001B[22m/\u001B[39m\r\n",
+        "durationMs": 1028
+      }
+    ],
+    "executions": [
+      {
+        "source": "setup[0]",
+        "resolvedExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "args": [
+          "ci"
+        ],
+        "cwd": "C:\\Users\\vitta\\Downloads\\smart-crop\\smart-crop\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\node.exe",
+        "nodeVersion": "v22.24.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "packageManagerVersion": "10.9.9",
+        "cleanup": {
+          "RootProcessId": 30860,
+          "Completed": true,
+          "ProcessesObserved": 9,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "args": [
+          "test"
+        ],
+        "cwd": "C:\\Users\\vitta\\Downloads\\smart-crop\\smart-crop\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\node.exe",
+        "nodeVersion": "v22.24.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "packageManagerVersion": "10.9.9",
+        "cleanup": {
+          "RootProcessId": 32836,
+          "Completed": true,
+          "ProcessesObserved": 8,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "tsc-no-emit",
+        "resolvedExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npx.CMD",
+        "args": [
+          "tsc",
+          "--noEmit"
+        ],
+        "cwd": "C:\\Users\\vitta\\Downloads\\smart-crop\\smart-crop\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\node.exe",
+        "nodeVersion": "v22.24.0",
+        "packageManager": null,
+        "packageManagerExecutable": null,
+        "packageManagerVersion": null,
+        "cleanup": {
+          "RootProcessId": 27408,
+          "Completed": true,
+          "ProcessesObserved": 7,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "production-build",
+        "resolvedExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "C:\\Users\\vitta\\Downloads\\smart-crop\\smart-crop\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\node.exe",
+        "nodeVersion": "v22.24.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "packageManagerVersion": "10.9.9",
+        "cleanup": {
+          "RootProcessId": 3932,
+          "Completed": true,
+          "ProcessesObserved": 13,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "home-route-200",
+        "resolvedExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "5173"
+        ],
+        "cwd": "C:\\Users\\vitta\\Downloads\\smart-crop\\smart-crop\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\node.exe",
+        "nodeVersion": "v22.24.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "packageManagerVersion": "10.9.9",
+        "cleanup": {
+          "RootProcessId": 20052,
+          "Completed": true,
+          "ProcessesObserved": 12,
+          "ProcessesTerminated": 6,
+          "Failure": null
+        }
+      },
+      {
+        "source": "recommend-route-200",
+        "resolvedExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "5173"
+        ],
+        "cwd": "C:\\Users\\vitta\\Downloads\\smart-crop\\smart-crop\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\node.exe",
+        "nodeVersion": "v22.24.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "packageManagerVersion": "10.9.9",
+        "cleanup": {
+          "RootProcessId": 32300,
+          "Completed": true,
+          "ProcessesObserved": 12,
+          "ProcessesTerminated": 6,
+          "Failure": null
+        }
+      },
+      {
+        "source": "results-route-200",
+        "resolvedExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "5173"
+        ],
+        "cwd": "C:\\Users\\vitta\\Downloads\\smart-crop\\smart-crop\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\node.exe",
+        "nodeVersion": "v22.24.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "packageManagerVersion": "10.9.9",
+        "cleanup": {
+          "RootProcessId": 13064,
+          "Completed": true,
+          "ProcessesObserved": 12,
+          "ProcessesTerminated": 6,
+          "Failure": null
+        }
+      },
+      {
+        "source": "soil-route-200",
+        "resolvedExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "5173"
+        ],
+        "cwd": "C:\\Users\\vitta\\Downloads\\smart-crop\\smart-crop\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\node.exe",
+        "nodeVersion": "v22.24.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "packageManagerVersion": "10.9.9",
+        "cleanup": {
+          "RootProcessId": 8132,
+          "Completed": true,
+          "ProcessesObserved": 12,
+          "ProcessesTerminated": 6,
+          "Failure": null
+        }
+      },
+      {
+        "source": "fertilizer-route-200",
+        "resolvedExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "5173"
+        ],
+        "cwd": "C:\\Users\\vitta\\Downloads\\smart-crop\\smart-crop\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\node.exe",
+        "nodeVersion": "v22.24.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "packageManagerVersion": "10.9.9",
+        "cleanup": {
+          "RootProcessId": 17236,
+          "Completed": true,
+          "ProcessesObserved": 12,
+          "ProcessesTerminated": 6,
+          "Failure": null
+        }
+      },
+      {
+        "source": "about-route-200",
+        "resolvedExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "5173"
+        ],
+        "cwd": "C:\\Users\\vitta\\Downloads\\smart-crop\\smart-crop\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\node.exe",
+        "nodeVersion": "v22.24.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Users\\vitta\\.copilot\\session-state\\61bfb6bd-e592-48d1-955b-cf603f17f192\\files\\node-v22.24.0-win-x64\\npm.cmd",
+        "packageManagerVersion": "10.9.9",
+        "cleanup": {
+          "RootProcessId": 14680,
+          "Completed": true,
+          "ProcessesObserved": 12,
+          "ProcessesTerminated": 6,
+          "Failure": null
+        }
+      }
+    ]
+  }
+}

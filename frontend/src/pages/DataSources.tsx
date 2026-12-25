@@ -1,0 +1,96 @@
+import { useEffect, useState } from "react";
+import { apiV2 } from "../lib/api";
+import { Notice, PageHeader } from "../components/ui";
+import { MetricTile, QualityBadge } from "../components/QualityBadge";
+import type { DataSourceEntry } from "../types";
+
+export default function DataSources() {
+  const [summary, setSummary] = useState<Record<string, number>>({});
+  const [sources, setSources] = useState<DataSourceEntry[]>([]);
+  const [probing, setProbing] = useState<string | null>(null);
+  const [probeResult, setProbeResult] = useState<Record<string, any> | null>(null);
+
+  const load = () => {
+    apiV2.sources().then((r) => {
+      setSummary(r.summary);
+      setSources(r.sources);
+    }).catch(() => undefined);
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const runProbe = async (id: string) => {
+    setProbing(id);
+    setProbeResult(null);
+    try {
+      const res = await apiV2.probeSource(id);
+      setProbeResult(res);
+      load();
+    } finally {
+      setProbing(null);
+    }
+  };
+
+  return (
+    <>
+      <PageHeader
+        title="Data Sources & Quality Transparency"
+        subtitle="Honest live connectivity status of every official Indian and global agricultural API integrated or investigated for Andhra Pradesh & Telangana."
+      />
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <MetricTile label="Total Sources Audited" value={summary.total ?? 0} />
+          <MetricTile label="Active / Working" value={summary.live_or_active ?? 0} status="LIVE" />
+          <MetricTile label="Auth / Key Required" value={summary.auth_required ?? 0} status="AUTH_REQUIRED" />
+          <MetricTile label="Unavailable / Gated" value={summary.unavailable ?? 0} status="UNAVAILABLE" />
+        </div>
+
+        <Notice tone="info" title="Zero Fabrication Policy">
+          <p>SmartCrop AI never disables TLS checks, never bypasses portal authentication, never generates fake live sensor readings, and strictly labels every value as <strong>LIVE</strong>, <strong>DELAYED</strong>, <strong>HISTORICAL</strong>, <strong>ESTIMATED</strong>, <strong>AUTH REQUIRED</strong>, or <strong>UNAVAILABLE</strong>.</p>
+        </Notice>
+
+        {probeResult && (
+          <Notice tone={probeResult.status === "success" ? "info" : "warn"} title={`Probe Result: ${probeResult.source_id}`}>
+            <p>Status: <strong>{probeResult.status}</strong> · HTTP: <strong>{probeResult.http_status ?? "n/a"}</strong> · Latency: <strong>{probeResult.latency_ms ?? "n/a"} ms</strong> {probeResult.error_message ? `· ${probeResult.error_message}` : ""}</p>
+          </Notice>
+        )}
+
+        <div className="grid gap-4 md:grid-cols-2">
+          {sources.map((s) => (
+            <article key={s.id} className="card space-y-2.5 text-sm">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-bold text-forest-900">{s.name}</h2>
+                  <p className="text-xs text-forest-950/60">{s.category.replace(/_/g, " ")} · {s.update_frequency}</p>
+                </div>
+                <QualityBadge status={s.access_status} />
+              </div>
+              <p className="text-xs text-forest-950/80">{s.limitations}</p>
+              <p className="text-xs text-forest-950/65"><strong>Resolution:</strong> {s.geo_resolution}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {s.parameters.slice(0, 6).map((p) => (
+                  <span key={p} className="rounded bg-cream-100 px-2 py-0.5 text-[11px] text-forest-900">{p}</span>
+                ))}
+              </div>
+              <div className="flex items-center justify-between pt-2 border-t border-cream-200">
+                <span className="text-[11px] text-forest-950/60">
+                  {s.last_ingestion ? `Last probe: ${s.last_ingestion.status} (${s.last_ingestion.http_status ?? "err"})` : "Not probed yet in this DB"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => runProbe(s.id)}
+                  disabled={probing === s.id}
+                  className="btn-ghost !px-3 !py-1.5 text-xs"
+                >
+                  {probing === s.id ? "Probing…" : "Probe Live"}
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}

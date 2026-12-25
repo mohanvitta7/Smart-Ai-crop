@@ -1,0 +1,5 @@
+# Additional packages for PostgreSQL + PostGIS production deployments
+psycopg[binary]>=3.2
+geoalchemy2>=0.15
+alembic>=1.13
+gunicorn>=22.0
