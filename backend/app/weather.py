@@ -433,6 +433,57 @@ def fetch_weatherapi(lat: float, lon: float) -> dict:
     }
 
 
+def fetch_met_no(lat: float, lon: float) -> dict:
+    """Official MET Norway Locationforecast 2.0 (no key required, descriptive User-Agent)."""
+    try:
+        r = httpx.get(
+            "https://api.met.no/weatherapi/locationforecast/2.0/compact",
+            params={"lat": round(lat, 4), "lon": round(lon, 4)},
+            headers={"User-Agent": "SmartCropAI/2.0 github.com/mohanvitta7/Smart-Ai-crop"},
+            timeout=10.0,
+        )
+        if r.status_code != 200:
+            raise WeatherError(f"MET Norway returned HTTP {r.status_code}.")
+        ts = (r.json().get("properties") or {}).get("timeseries") or []
+        if not ts:
+            raise WeatherError("MET Norway returned no timeseries.")
+        first = ts[0]
+        inst = ((first.get("data") or {}).get("instant") or {}).get("details") or {}
+        if inst.get("air_temperature") is None or inst.get("relative_humidity") is None:
+            raise WeatherError("MET Norway response missing temperature/humidity.")
+        wind_ms = inst.get("wind_speed")
+        return {
+            "provider": "met-no",
+            "source_label": "MET Norway Locationforecast 2.0 (Open-Meteo 429 Fallback)",
+            "data_kind": "Official meteorological model forecast/nowcast.",
+            "temperature_c": round(float(inst["air_temperature"]), 1),
+            "humidity_pct": round(float(inst["relative_humidity"]), 0),
+            "wind_speed_kph": round(float(wind_ms) * 3.6, 1) if isinstance(wind_ms, (int, float)) else None,
+            "cloud_cover_pct": inst.get("cloud_area_fraction"),
+            "weather_description": "MET Norway model nowcast",
+            "weather_icon_url": None,
+            "observed_at": first.get("time"),
+            "observed_timezone": "UTC",
+            "retrieved_at": _now_utc(),
+            "daily_forecast": [],
+            "reference_precipitation": {
+                "current_hour_mm": None,
+                "current_precipitation_mm": None,
+                "past_7_days_mm": None,
+                "today_and_next_6_days_forecast_mm": None,
+                "current_value_description": "Precipitation omitted in compact fallback.",
+                "forecast_value_description": "Reference only.",
+                "note": "Reference only; not matched to dataset rainfall period.",
+            },
+            "rainfall_usable_for_model": False,
+            "rainfall_note": RAINFALL_NOTE,
+        }
+    except WeatherError:
+        raise
+    except Exception:
+        raise WeatherError("MET Norway weather fallback could not be reached.")
+
+
 def _fetch_weather(provider: str, lat: float, lon: float) -> dict:
     if provider == "openweather":
         try:
@@ -456,7 +507,16 @@ def _fetch_weather(provider: str, lat: float, lon: float) -> dict:
             res["fallback_from"] = "weatherapi"
             res["fallback_reason"] = str(exc)
             return res
-    return fetch_open_meteo(lat, lon)
+    try:
+        return fetch_open_meteo(lat, lon)
+    except WeatherError as exc:
+        if "rate limit" in str(exc).lower() or "429" in str(exc):
+            res = fetch_met_no(lat, lon)
+            res["fallback_used"] = True
+            res["fallback_from"] = "open-meteo"
+            res["fallback_reason"] = str(exc)
+            return res
+        raise
 
 
 def get_weather(

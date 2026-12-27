@@ -7,15 +7,24 @@ import type { DataSourceEntry } from "../types";
 export default function DataSources() {
   const [summary, setSummary] = useState<Record<string, number>>({});
   const [sources, setSources] = useState<DataSourceEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
   const [probing, setProbing] = useState<string | null>(null);
   const [probeResult, setProbeResult] = useState<Record<string, any> | null>(null);
   const [probeErr, setProbeErr] = useState<string | null>(null);
 
   const load = () => {
-    apiV2.sources().then((r) => {
-      setSummary(r.summary);
-      setSources(r.sources);
-    }).catch(() => undefined);
+    setLoading(true);
+    setLoadErr(null);
+    apiV2.sources()
+      .then((r) => {
+        setSummary(r.summary ?? {});
+        setSources(r.sources ?? []);
+      })
+      .catch((e: Error) => {
+        setLoadErr(e.message || "Could not load data sources from backend.");
+      })
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => {
@@ -55,6 +64,19 @@ export default function DataSources() {
         <Notice tone="info" title="Zero Fabrication Policy">
           <p>SmartCrop AI never disables TLS checks, never bypasses portal authentication, never generates fake live sensor readings, and strictly labels every value as <strong>LIVE</strong>, <strong>DELAYED</strong>, <strong>HISTORICAL</strong>, <strong>ESTIMATED</strong>, <strong>AUTH REQUIRED</strong>, or <strong>UNAVAILABLE</strong>.</p>
         </Notice>
+
+        {loading && (
+          <Notice tone="info" title="Loading live data sources…">
+            <p>Connecting to the SmartCrop backend (cloud free-tier cold start may take up to 30 seconds).</p>
+          </Notice>
+        )}
+
+        {loadErr && (
+          <Notice tone="error" title="Could not load data sources">
+            <p>{loadErr}</p>
+            <button type="button" onClick={load} className="btn-primary mt-2 !py-1.5 text-xs">Retry</button>
+          </Notice>
+        )}
 
         {probeErr && (
           <Notice tone="warn" title="Admin Key Required for On-Demand Probing">
