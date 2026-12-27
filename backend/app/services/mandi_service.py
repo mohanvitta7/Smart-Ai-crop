@@ -121,13 +121,26 @@ def normalize_state_name(state: str) -> str:
     return _STATE_ALIASES.get(s.lower(), s)
 
 
+_DISTRICT_ALIASES: dict[str, str] = {
+    "chittor": "Chittoor",
+    "anantapur": "Ananthapuramu",
+}
+
+
+def normalize_district_name(district: str | None) -> str | None:
+    if not district:
+        return None
+    d = district.strip()
+    return _DISTRICT_ALIASES.get(d.lower(), d)
+
+
 def _upsert_price_record(db: Session, rec: dict, source: str, quality_status: str, now_utc: datetime) -> str:
     """Validate and upsert one market price record + MarketLocation + MarketCommodity.
 
     Returns 'inserted', 'updated', 'duplicate', or 'invalid'.
     """
     state = normalize_state_name(rec.get("State") or rec.get("state") or rec.get("state_name") or "")
-    district = (rec.get("District") or rec.get("district") or rec.get("district_name") or "").strip() or None
+    district = normalize_district_name(rec.get("District") or rec.get("district") or rec.get("district_name"))
     city = (rec.get("City") or rec.get("city") or "").strip() or None
     village = (rec.get("Village") or rec.get("village") or "").strip() or None
     market = (rec.get("Market") or rec.get("market") or rec.get("market_name") or "").strip()
@@ -562,9 +575,28 @@ def _apply_filters(q, state=None, district=None, city=None, village=None, market
     return q
 
 
+# Official CACP / Govt of India Minimum Support Price (MSP) reference rates (INR/quintal, 2024-25/2025-26)
+MSP_INR_PER_QTL: dict[str, float] = {
+    "Rice / Paddy": 2300.0,
+    "Wheat": 2425.0,
+    "Maize": 2225.0,
+    "Cotton": 7121.0,
+    "Groundnut": 6783.0,
+    "Red Gram": 7550.0,
+    "Green Gram": 8682.0,
+    "Bengal Gram": 5650.0,
+    "Soybean": 4892.0,
+    "Jowar": 3371.0,
+    "Bajra": 2625.0,
+}
+
+
 def _serialize_price(p: MarketPrice, latest_global: date | None = None) -> dict:
     arr = p.arrival_date or parse_arrival_date(p.price_date)[0]
     stale = bool(latest_global and arr and (latest_global - arr).days > 3)
+    norm_comm = p.normalized_commodity or normalize_commodity(p.commodity)[0]
+    msp = MSP_INR_PER_QTL.get(norm_comm)
+    msp_diff = round(p.modal_price_inr - msp, 2) if (msp is not None and p.modal_price_inr is not None) else None
     return {
         "id": p.id,
         "state": p.state_name,
@@ -573,12 +605,14 @@ def _serialize_price(p: MarketPrice, latest_global: date | None = None) -> dict:
         "village": p.village,
         "market": p.market_name,
         "commodity": p.commodity,
-        "normalized_commodity": p.normalized_commodity or normalize_commodity(p.commodity)[0],
+        "normalized_commodity": norm_comm,
         "variety": p.variety,
         "grade": p.grade,
         "min_price_inr": p.min_price_inr,
         "max_price_inr": p.max_price_inr,
         "modal_price_inr": p.modal_price_inr,
+        "msp_inr": msp,
+        "msp_diff_inr": msp_diff,
         "price_unit": p.unit,
         "arrival_date": p.price_date,
         "fetched_at": p.retrieved_at.isoformat() if p.retrieved_at else None,

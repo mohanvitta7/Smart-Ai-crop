@@ -9,7 +9,12 @@ export default function SoilAnalysis() {
   return (
     <>
       <PageHeader title="Soil Analysis" subtitle="What your nitrogen, phosphorus, potassium and pH values suggest, in plain language.">
-        {r.is_sample_data && <SampleBadge />}
+        <div className="flex flex-wrap items-center gap-2">
+          {r.is_sample_data && <SampleBadge />}
+          <button type="button" onClick={() => window.print()} className="btn-ghost print:hidden">
+            Download / Print Soil Report (PDF)
+          </button>
+        </div>
       </PageHeader>
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
         <Notice tone="warn" title="Read this first">

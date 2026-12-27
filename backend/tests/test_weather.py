@@ -208,3 +208,22 @@ def test_district_geocoder_uses_verified_search_alias(monkeypatch):
     monkeypatch.setattr(weather, "geocode_results", geocode)
     match = weather._geocode_district("Assam", "Kamrup Metro")
     assert match["admin2"] == "Kamrup Metropolitan"
+
+
+def test_weatherapi_401_falls_back_to_open_meteo(monkeypatch):
+    monkeypatch.setenv("WEATHERAPI_KEY", SECRET)
+    monkeypatch.setattr(
+        weather,
+        "fetch_weatherapi",
+        lambda _lat, _lon: (_ for _ in ()).throw(weather.WeatherError("WeatherAPI.com rejected the request (HTTP 401).")),
+    )
+    monkeypatch.setattr(
+        weather,
+        "fetch_open_meteo",
+        lambda _lat, _lon: {"provider": "open-meteo", "temperature_c": 26.4, "humidity_pct": 68},
+    )
+    out = weather.get_weather(None, None, None, "weatherapi", 16.31, 80.44, force_refresh=True)
+    assert out["provider"] == "open-meteo"
+    assert out["fallback_used"] is True
+    assert out["fallback_from"] == "weatherapi"
+    assert out["temperature_c"] == 26.4

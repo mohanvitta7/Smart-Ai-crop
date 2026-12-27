@@ -11,6 +11,7 @@ const TRANSLATIONS: Record<string, { en: string; te: string }> = {
   "nav.recommend": { en: "Crop ML", te: "పంట సిఫార్సు" },
   "nav.market": { en: "Market & Profit", te: "మార్కెట్ & లాభం" },
   "nav.mandi": { en: "Mandi Prices", te: "మండి ధరలు" },
+  "nav.expenses": { en: "Expenses", te: "ఖర్చులు" },
   "nav.sources": { en: "Data Sources", te: "డేటా వనరులు" },
   "nav.about": { en: "About", te: "ప్రాజెక్ట్ వివరాలు" },
   "nav.adminSync": { en: "Admin Sync Monitor", te: "అడ్మిన్ సింక్ మానిటర్" },

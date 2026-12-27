@@ -64,7 +64,12 @@ export default function Dashboard() {
         k_kg_ha: kKg !== "" ? Number(kKg) : null,
         include_live_external: true,
       };
-      const res = await apiV2.dashboardSummary(payload);
+      const res = await Promise.race([
+        apiV2.dashboardSummary(payload),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("Dashboard request timed out after 25s. Click Retry or refresh.")), 25000)
+        ),
+      ]);
       setData(res);
     } catch (error) {
       setErr((error as Error).message);

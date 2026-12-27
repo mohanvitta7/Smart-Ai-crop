@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { useI18n } from "../lib/i18n";
 import { SdgBadges } from "./ui";
+
+const BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
 
 const LINKS = [
   { to: "/dashboard", key: "nav.dashboard" },
@@ -9,6 +11,7 @@ const LINKS = [
   { to: "/recommend", key: "nav.recommend" },
   { to: "/market", key: "nav.market" },
   { to: "/mandi-prices", key: "nav.mandi" },
+  { to: "/expenses", key: "nav.expenses" },
   { to: "/data-sources", key: "nav.sources" },
   { to: "/about", key: "nav.about" },
 ];
@@ -27,21 +30,59 @@ function Logo() {
 
 export default function Layout() {
   const [open, setOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifs, setNotifs] = useState<{ id: string; title: string; message: string; category: string }[]>([]);
   const { lang, setLang, t } = useI18n();
+
+  useEffect(() => {
+    fetch(`${BASE}/api/v2/notifications`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.notifications) setNotifs(d.notifications); })
+      .catch(() => undefined);
+  }, []);
+
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-cream-200 bg-cream-50/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-cream-200 bg-cream-50/95 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3">
           <Logo />
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+          <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Main">
             {LINKS.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.to === "/"}
-                className={({ isActive }) => `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${isActive ? "bg-leaf-100 text-forest-900" : "text-forest-950/70 hover:text-forest-900"}`}>
+                className={({ isActive }) => `rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${isActive ? "bg-leaf-100 text-forest-900" : "text-forest-950/70 hover:text-forest-900"}`}>
                 {t(l.key)}
               </NavLink>
             ))}
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 relative">
+            <button
+              type="button"
+              onClick={() => setNotifOpen((v) => !v)}
+              aria-label="Notifications"
+              className="rounded-lg border border-cream-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-forest-900 hover:bg-leaf-100"
+            >
+              Alerts ({notifs.length})
+            </button>
+            {notifOpen && (
+              <div className="absolute right-0 top-11 z-40 w-80 max-w-[90vw] rounded-2xl border border-cream-200 bg-white p-3 shadow-lg text-xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <strong className="text-forest-900">Farmer Alerts</strong>
+                  <button type="button" onClick={() => setNotifOpen(false)} className="text-forest-700 underline">Close</button>
+                </div>
+                {notifs.length === 0 ? (
+                  <p className="text-forest-950/65">No active alerts.</p>
+                ) : (
+                  <ul className="space-y-2 max-h-64 overflow-y-auto">
+                    {notifs.map((n) => (
+                      <li key={n.id} className="rounded-lg bg-cream-50 p-2 border border-cream-200">
+                        <strong className="block text-forest-900">{n.title}</strong>
+                        <span className="text-forest-950/75">{n.message}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
             <div className="inline-flex rounded-lg border border-cream-200 bg-white p-0.5 text-xs font-semibold" role="group" aria-label="Language">
               <button
                 type="button"
@@ -60,13 +101,13 @@ export default function Layout() {
                 తెలుగు
               </button>
             </div>
-            <button className="btn-ghost lg:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Toggle menu">
+            <button className="btn-ghost xl:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Toggle menu">
               {open ? t("nav.close") : t("nav.menu")}
             </button>
           </div>
         </div>
         {open && (
-          <nav className="border-t border-cream-200 bg-cream-50 px-4 py-2 lg:hidden" aria-label="Mobile">
+          <nav className="border-t border-cream-200 bg-cream-50 px-4 py-2 xl:hidden" aria-label="Mobile">
             {LINKS.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.to === "/"} onClick={() => setOpen(false)}
                 className={({ isActive }) => `block rounded-lg px-3 py-3 text-sm font-medium ${isActive ? "bg-leaf-100 text-forest-900" : "text-forest-950/80"}`}>

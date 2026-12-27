@@ -131,6 +131,11 @@ export default function AdminMonitoring() {
               />
             </div>
 
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-2">
+              <MetricTile label="Mandi Price Records" value={(sync.mandi_records_count ?? 0).toLocaleString()} sub="AGMARKNET stored observations" />
+              <MetricTile label="Database Engine" value={String(sync.db_dialect ?? "sqlite").toUpperCase()} sub="Active backend storage" />
+            </div>
+
             {runMsg && <Notice tone="info" title="Synchronisation Result"><p>{runMsg}</p></Notice>}
 
             <section className="card space-y-3">

@@ -1,4 +1,5 @@
 """SmartCrop AI v2 platform API endpoints (AP & Telangana full-stack decision-support)."""
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 import hmac
 import json
@@ -11,13 +12,14 @@ from sqlalchemy.orm import Session
 
 from app import config
 from app.db.models import Crop, CropVariety
-from app.db.session import db_healthcheck, get_db
+from app.db.session import SessionLocal, db_healthcheck, get_db
 from app.lgd_directory import LGDDirectoryError
 from app.ml.predictor import CropPredictor
 from app.services import (
     advisory_service,
     geography_service,
     market_service,
+    notification_service,
     planner_service,
     recommendation_service,
     scheduler_service,
@@ -628,28 +630,47 @@ def dashboard_summary(body: DashboardSummaryIn, db: Session = Depends(get_db)):
         raise HTTPException(404, f"Coordinates unavailable for {body.district}, {body.state}.")
 
     nearest_station = geography_service.find_nearest_station(db, lat, lon)
-    live_weather = (
-        weather_service.get_weather_with_freshness(
-            lat, lon, body.weather_provider, db,
-            {"state": body.state, "district": body.district, "mandal": body.mandal, "village": body.village},
-            max_age_minutes=15,
-        )
-        if body.include_live_external
-        else {"available": False, "quality_status": "UNAVAILABLE"}
-    )
-    climate = (
-        weather_service.fetch_historical_climate_normals(lat, lon, db)
-        if body.include_live_external
-        else {"available": False, "quality_status": "UNAVAILABLE", "months": []}
-    )
-    seasonal = weather_service.seasonal_climate_summary(climate, body.season)
 
+    if body.include_live_external:
+        def _run_weather():
+            with SessionLocal() as wdb:
+                return weather_service.get_weather_with_freshness(
+                    lat, lon, body.weather_provider, wdb,
+                    {"state": body.state, "district": body.district, "mandal": body.mandal, "village": body.village},
+                    max_age_minutes=15,
+                )
+
+        def _run_climate():
+            with SessionLocal() as cdb:
+                return weather_service.fetch_historical_climate_normals(lat, lon, cdb)
+
+        def _run_soilgrids():
+            with SessionLocal() as sdb:
+                return soil_service.fetch_soilgrids(lat, lon, sdb)
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            fw = pool.submit(_run_weather)
+            fc = pool.submit(_run_climate)
+            fs = pool.submit(_run_soilgrids)
+            try:
+                live_weather = fw.result(timeout=15.0)
+            except Exception:
+                live_weather = {"available": False, "quality_status": "UNAVAILABLE"}
+            try:
+                climate = fc.result(timeout=15.0)
+            except Exception:
+                climate = {"available": False, "quality_status": "UNAVAILABLE", "months": []}
+            try:
+                soilgrids = fs.result(timeout=15.0)
+            except Exception:
+                soilgrids = {"available": False, "quality_status": "UNAVAILABLE"}
+    else:
+        live_weather = {"available": False, "quality_status": "UNAVAILABLE"}
+        climate = {"available": False, "quality_status": "UNAVAILABLE", "months": []}
+        soilgrids = {"available": False, "quality_status": "UNAVAILABLE"}
+
+    seasonal = weather_service.seasonal_climate_summary(climate, body.season)
     soil_latest = soil_service.get_latest_soil_observation(db, body.state, body.district, lat, lon)
-    soilgrids = (
-        soil_service.fetch_soilgrids(lat, lon, db)
-        if body.include_live_external
-        else {"available": False, "quality_status": "UNAVAILABLE"}
-    )
 
     eff_ph = body.ph if body.ph is not None else (
         soil_latest["ph"] if soil_latest and soil_latest.get("ph") is not None
@@ -770,6 +791,7 @@ def dashboard_summary(body: DashboardSummaryIn, db: Session = Depends(get_db)):
             "latest_stored_observation": soil_latest,
         },
         "weather": live_weather,
+        "weather_alerts": weather_service.compute_weather_alerts(live_weather),
         "seasonal_climate": seasonal,
         "recommendations": hybrid,
         "planner_preview": planner,
@@ -784,9 +806,25 @@ def dashboard_summary(body: DashboardSummaryIn, db: Session = Depends(get_db)):
 # ---------------------------------------------------------------------------
 # Administrative Data Synchronisation & Scheduler Monitoring (Admin Only)
 # ---------------------------------------------------------------------------
+@router.get("/notifications")
+def list_notifications(
+    state: Optional[str] = None,
+    district: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    return notification_service.get_farmer_notifications(db, state=state, district=district)
+
+
 @router.get("/admin/sync/status", dependencies=[Depends(require_admin)])
 def admin_sync_status(db: Session = Depends(get_db)):
-    return scheduler_service.get_sync_overview(db)
+    from sqlalchemy import func
+    from app.db.models import MarketPrice
+    from app.db.session import db_dialect
+
+    overview = scheduler_service.get_sync_overview(db)
+    overview["mandi_records_count"] = int(db.scalar(select(func.count(MarketPrice.id))) or 0)
+    overview["db_dialect"] = db_dialect()
+    return overview
 
 
 @router.post("/admin/sync/run", dependencies=[Depends(require_admin)])

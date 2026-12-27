@@ -13,6 +13,7 @@ const Recommend = lazy(() => import("./pages/Recommend"));
 const Results = lazy(() => import("./pages/Results"));
 const SoilAnalysis = lazy(() => import("./pages/SoilAnalysis"));
 const Fertilizer = lazy(() => import("./pages/Fertilizer"));
+const Expenses = lazy(() => import("./pages/Expenses"));
 const About = lazy(() => import("./pages/About"));
 const pageFallback = <div className="mx-auto max-w-6xl px-4 py-8" role="status">Loading page…</div>;
 
@@ -41,6 +42,7 @@ export default function App() {
           <Route path="/results" element={<Suspense fallback={pageFallback}><Results /></Suspense>} />
           <Route path="/soil" element={<Suspense fallback={pageFallback}><SoilAnalysis /></Suspense>} />
           <Route path="/fertilizer" element={<Suspense fallback={pageFallback}><Fertilizer /></Suspense>} />
+          <Route path="/expenses" element={<Suspense fallback={pageFallback}><Expenses /></Suspense>} />
           <Route path="/about" element={<Suspense fallback={pageFallback}><About /></Suspense>} />
           <Route path="*" element={<Suspense fallback={pageFallback}><Home /></Suspense>} />
         </Route>

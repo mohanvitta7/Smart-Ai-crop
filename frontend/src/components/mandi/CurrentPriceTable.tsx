@@ -53,7 +53,14 @@ export function CurrentPriceTable({
                   <td>{r.variety} · {r.grade}</td>
                   <td>{r.min_price_inr ?? "—"}</td>
                   <td>{r.max_price_inr ?? "—"}</td>
-                  <td className="font-bold text-forest-800">{r.modal_price_inr ?? "—"}</td>
+                  <td className="font-bold text-forest-800">
+                    {r.modal_price_inr ?? "—"}
+                    {r.msp_inr != null && (
+                      <span className="block text-[10px] font-medium text-forest-950/65">
+                        MSP ₹{r.msp_inr} ({r.msp_diff_inr >= 0 ? "+" : ""}{r.msp_diff_inr})
+                      </span>
+                    )}
+                  </td>
                   <td>
                     {r.arrival_date}
                     {r.is_stale && <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">Stale</span>}

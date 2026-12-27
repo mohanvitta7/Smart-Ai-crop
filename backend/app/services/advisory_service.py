@@ -73,6 +73,16 @@ def build_fertilizer_plan(
     if oc_pct is not None and oc_pct < 0.5:
         soil_notes.append(f"Low Organic Carbon ({oc_pct}%): Prioritize FYM/vermicompost to improve fertilizer efficiency.")
 
+    # Reference Govt of India / IFFCO MRP bag cost estimates (for planning only)
+    # Urea: 45 kg bag @ Rs 266.50 (46% N -> ~20.7 kg N/bag)
+    # DAP: 50 kg bag @ Rs 1350 (46% P2O5, 18% N -> ~23 kg P2O5/bag)
+    # MOP: 50 kg bag @ Rs 1700 (60% K2O -> ~30 kg K2O/bag)
+    dap_bags = round((p_total or 0) / 23.0, 2) if p_total else 0.0
+    n_from_dap = dap_bags * 9.0
+    urea_bags = round(max(0.0, (n_total or 0) - n_from_dap) / 20.7, 2) if n_total else 0.0
+    mop_bags = round((k_total or 0) / 30.0, 2) if k_total else 0.0
+    est_cost_inr = round(urea_bags * 266.5 + dap_bags * 1350.0 + mop_bags * 1700.0, 2)
+
     return {
         "crop_slug": crop.slug,
         "crop_name": crop.display_name,
@@ -83,6 +93,13 @@ def build_fertilizer_plan(
             "N": {"value": n_total, "note": n_note},
             "P2O5": {"value": p_total, "note": p_note},
             "K2O": {"value": k_total, "note": k_note},
+        },
+        "estimated_bags_and_cost": {
+            "urea_45kg_bags": urea_bags,
+            "dap_50kg_bags": dap_bags,
+            "mop_50kg_bags": mop_bags,
+            "estimated_total_inr": est_cost_inr,
+            "note": "Reference estimate using standard Indian Govt/IFFCO MRP bag rates (Urea ₹266.50, DAP ₹1,350, MOP ₹1,700).",
         },
         "stages": stages,
         "soil_condition_notes": soil_notes,

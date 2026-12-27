@@ -7,19 +7,17 @@ When unconfigured, clearly reports UNAVAILABLE/AUTH_REQUIRED — NEVER fabricate
 Also supports CSV import of official Agmarknet/AP/TS market bulletins.
 """
 import csv
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import io
 
-import httpx
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
 from app import config
-from app.db.models import MarketPrice
-from app.services.source_registry import log_ingestion
+from app.db.models import MarketPrice, MarketSyncLog
+from app.services import mandi_service
 
-AGMARKNET_RESOURCE_ID = "9ef84268-d588-465a-a308-a864a43d0070"
-AGMARKNET_URL = f"https://api.data.gov.in/resource/{AGMARKNET_RESOURCE_ID}"
+AGMARKNET_RESOURCE_ID = config.agmarknet_resource_id()
 
 
 def fetch_and_cache_mandi_prices(
@@ -29,84 +27,36 @@ def fetch_and_cache_mandi_prices(
     district: str | None = None,
     limit: int = 50,
 ) -> dict:
-    """Fetch daily mandi prices from data.gov.in Agmarknet API when key is configured, else serve DB cache."""
+    """Serve AGMARKNET mandi prices using the unified mandi_service (35985678-0d79-46b4-9ed6-6f13308a1d24)."""
     key = config.data_gov_in_key()
     api_status = "configured" if key else "auth_required"
     api_note = None
     ingested = 0
 
-    if key:
-        params: dict = {
-            "api-key": key,
-            "format": "json",
-            "limit": limit,
-            "filters[state.exact]": state,
-        }
-        if commodity:
-            params["filters[commodity.exact]"] = commodity
-        if district:
-            params["filters[district.exact]"] = district
-        try:
-            r = httpx.get(AGMARKNET_URL, params=params, timeout=15.0)
-            if r.status_code == 200:
-                records = (r.json().get("records") or [])
-                for rec in records:
-                    p_date = str(rec.get("arrival_date") or "").strip()
-                    market = str(rec.get("market") or "").strip()
-                    comm = str(rec.get("commodity") or "").strip()
-                    var = str(rec.get("variety") or "FAQ").strip()
-                    if not (p_date and market and comm):
-                        continue
-                    exists = db.scalar(
-                        select(MarketPrice).where(
-                            MarketPrice.state_name == state,
-                            MarketPrice.market_name == market,
-                            MarketPrice.commodity == comm,
-                            MarketPrice.variety == var,
-                            MarketPrice.price_date == p_date,
-                            MarketPrice.source == "Agmarknet (data.gov.in)",
-                        )
-                    )
-                    if exists is None:
-                        def _f(v):
-                            try:
-                                return float(v)
-                            except (TypeError, ValueError):
-                                return None
+    # Only trigger a live AGMARKNET check if no recent sync ran in the last 3 hours
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=3)
+    recent_sync = db.scalars(
+        select(MarketSyncLog)
+        .where(MarketSyncLog.status == "success", MarketSyncLog.finished_at >= cutoff)
+        .order_by(desc(MarketSyncLog.finished_at))
+        .limit(1)
+    ).first()
 
-                        db.add(
-                            MarketPrice(
-                                state_name=state,
-                                district_name=rec.get("district"),
-                                market_name=market,
-                                commodity=comm,
-                                variety=var,
-                                min_price_inr=_f(rec.get("min_price")),
-                                max_price_inr=_f(rec.get("max_price")),
-                                modal_price_inr=_f(rec.get("modal_price")),
-                                unit="INR/quintal",
-                                price_date=p_date,
-                                source="Agmarknet (data.gov.in)",
-                                geo_resolution="mandi",
-                                quality_status="DELAYED",
-                            )
-                        )
-                        ingested += 1
-                db.commit()
-                log_ingestion(db, "agmarknet-data-gov-in", "success", records_ingested=ingested, http_status=200)
-                api_status = "live_synced"
-            else:
-                api_note = f"data.gov.in Agmarknet API returned HTTP {r.status_code}."
-                log_ingestion(db, "agmarknet-data-gov-in", "failed", http_status=r.status_code, error_message=api_note)
-        except httpx.HTTPError:
-            api_note = "data.gov.in Agmarknet API unreachable."
-            log_ingestion(db, "agmarknet-data-gov-in", "failed", error_message=api_note)
-    else:
+    if key and recent_sync is None:
+        res = mandi_service.sync_agmarknet_prices(db, state=state, page_size=500, max_pages=1)
+        ingested = int(res.get("records_inserted", 0))
+        if res.get("status") == "success":
+            api_status = "live_synced"
+        else:
+            api_note = f"Live AGMARKNET refresh unavailable ({res.get('error_message') or 'network timeout'}); showing stored historical records."
+    elif not key:
         api_note = (
             "Live Agmarknet prices require a free DATA_GOV_IN_API_KEY in backend/.env "
             f"(resource {AGMARKNET_RESOURCE_ID}). Fake prices are never generated. "
             "You can also import an official Agmarknet CSV bulletin."
         )
+    else:
+        api_status = "cached_fresh"
 
     q = select(MarketPrice).where(func.lower(MarketPrice.state_name) == state.lower())
     if commodity:
@@ -122,7 +72,7 @@ def fetch_and_cache_mandi_prices(
         "api_status": api_status,
         "ingested_now": ingested,
         "quality_status": "DELAYED" if rows else ("AUTH_REQUIRED" if not key else "UNAVAILABLE"),
-        "source": "Agmarknet via data.gov.in" if key else "Local DB cache / Official CSV import",
+        "source": f"AGMARKNET (data.gov.in · {config.agmarknet_resource_id()})" if key else "Local DB cache / Official CSV import",
         "note": api_note,
         "prices": [
             {

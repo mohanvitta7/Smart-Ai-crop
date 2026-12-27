@@ -435,9 +435,27 @@ def fetch_weatherapi(lat: float, lon: float) -> dict:
 
 def _fetch_weather(provider: str, lat: float, lon: float) -> dict:
     if provider == "openweather":
-        return fetch_openweather(lat, lon)
+        try:
+            return fetch_openweather(lat, lon)
+        except ProviderNotConfigured:
+            raise
+        except WeatherError as exc:
+            res = fetch_open_meteo(lat, lon)
+            res["fallback_used"] = True
+            res["fallback_from"] = "openweather"
+            res["fallback_reason"] = str(exc)
+            return res
     if provider == "weatherapi":
-        return fetch_weatherapi(lat, lon)
+        try:
+            return fetch_weatherapi(lat, lon)
+        except ProviderNotConfigured:
+            raise
+        except WeatherError as exc:
+            res = fetch_open_meteo(lat, lon)
+            res["fallback_used"] = True
+            res["fallback_from"] = "weatherapi"
+            res["fallback_reason"] = str(exc)
+            return res
     return fetch_open_meteo(lat, lon)
 
 

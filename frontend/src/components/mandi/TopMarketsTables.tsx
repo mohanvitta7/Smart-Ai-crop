@@ -16,7 +16,9 @@ function RankingTable({
         <p className="text-xs text-forest-950/65">{subtitle}</p>
       </div>
       {markets.length === 0 ? (
-        <p className="text-sm text-forest-950/70">No comparable registered mandi records for this selection.</p>
+        <p className="text-sm text-forest-950/70">
+          No comparable registered mandi records for this state/commodity/variety/grade combination. Try clearing Variety or Grade, or check whether this state reports under a different commodity name (e.g., Dry Chillies vs Mirchi).
+        </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[540px] text-left text-xs">

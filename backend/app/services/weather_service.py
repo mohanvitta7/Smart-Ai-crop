@@ -637,3 +637,51 @@ def seasonal_climate_summary(climate: dict, season: str) -> dict:
         "total_rainfall_mm": round(sum(rains), 1) if rains else None,
         "monthly_breakdown": selected,
     }
+
+
+def compute_weather_alerts(live_weather: dict) -> dict:
+    """Derive transparent agricultural weather alerts & sowing advice from current + 7-day forecast."""
+    if not live_weather.get("available"):
+        return {"alerts": [], "sowing_advice": "Weather unavailable — verify local forecast before sowing."}
+
+    cur = live_weather.get("current") or {}
+    forecast = live_weather.get("daily_forecast") or []
+    alerts: list[dict] = []
+
+    max_daily_rain = max((d.get("rain_mm") or 0.0 for d in forecast), default=0.0)
+    total_7d_rain = sum((d.get("rain_mm") or 0.0 for d in forecast))
+    max_temp = max(
+        [cur.get("temperature_c") or 0.0, *(d.get("temp_max_c") or 0.0 for d in forecast)],
+        default=0.0,
+    )
+
+    if max_daily_rain >= 35.0:
+        alerts.append({
+            "type": "heavy_rainfall",
+            "severity": "high",
+            "title": "Heavy Rainfall Alert",
+            "message": f"Forecast shows up to {round(max_daily_rain, 1)} mm/day. Ensure field drainage and delay fertilizer/pesticide spraying.",
+        })
+    if max_temp >= 40.0:
+        alerts.append({
+            "type": "heatwave",
+            "severity": "high",
+            "title": "Heatwave Warning",
+            "message": f"Peak temperature reaches {round(max_temp, 1)} °C. Irrigate during early morning/evening and use mulching.",
+        })
+    if total_7d_rain < 5.0 and max_temp >= 34.0:
+        alerts.append({
+            "type": "dry_spell",
+            "severity": "medium",
+            "title": "Dry Spell / Moisture Stress Indicator",
+            "message": f"Only {round(total_7d_rain, 1)} mm rain forecast over 7 days with {round(max_temp, 1)} °C peak. Plan supplemental irrigation.",
+        })
+
+    if max_daily_rain >= 35.0:
+        sowing_advice = "Hold sowing during heavy rain window (>35 mm/day) to prevent seed washout and waterlogging."
+    elif 5.0 <= total_7d_rain <= 60.0 and max_temp < 38.0:
+        sowing_advice = "Favorable 7-day moisture and temperature window for land preparation and sowing."
+    else:
+        sowing_advice = "Dry 7-day window — ensure pre-sowing irrigation or wait for monsoon onset before dryland sowing."
+
+    return {"alerts": alerts, "sowing_advice": sowing_advice, "rain_7d_mm": round(total_7d_rain, 1)}
