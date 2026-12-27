@@ -176,6 +176,18 @@ SOURCES_CATALOG: list[dict] = [
         "limitations": "WMS endpoint responds intermittently (HTTP 200 on retry, timed out on earlier probe). Kept catalogued for GIS/WMS overlay integration.",
     },
     {
+        "id": "met-no",
+        "name": "MET Norway Locationforecast 2.0",
+        "category": "weather",
+        "url": "https://api.met.no/weatherapi/locationforecast/2.0/compact",
+        "access_status": "LIVE",
+        "auth_required": False,
+        "parameters": ["air_temperature", "relative_humidity", "wind_speed", "cloud_area_fraction", "air_pressure_at_sea_level"],
+        "geo_resolution": "Global meteorological forecast grid (~9 km)",
+        "update_frequency": "Hourly model updates (automatic 429 fallback for Open-Meteo)",
+        "limitations": "Requires descriptive User-Agent header (no API key). Compact endpoint does not include multi-depth soil moisture.",
+    },
+    {
         "id": "krishi-dss",
         "name": "Krishi DSS (DA&FW & ISRO)",
         "category": "geospatial",
@@ -311,6 +323,12 @@ def probe_source(source_id: str, db: Session | None = None) -> dict:
     req_timeout = 15.0
     if source_id == "open-meteo-forecast":
         test_url = "https://api.open-meteo.com/v1/forecast?latitude=16.31&longitude=80.44&current=temperature_2m,relative_humidity_2m"
+    elif source_id == "met-no":
+        test_url = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=16.31&lon=80.44"
+        req_headers = {"User-Agent": "SmartCropAI/2.0 github.com/mohanvitta7/Smart-Ai-crop"}
+    elif source_id == "nrsc-bhuvan":
+        test_url = "https://bhuvan-vec1.nrsc.gov.in/bhuvan/wms?service=WMS&request=GetCapabilities"
+        req_timeout = 20.0
     elif source_id == "open-meteo-archive":
         test_url = "https://archive-api.open-meteo.com/v1/archive?latitude=16.31&longitude=80.44&start_date=2026-12-15&end_date=2026-12-20&daily=temperature_2m_mean"
     elif source_id == "nasa-power":
@@ -336,19 +354,27 @@ def probe_source(source_id: str, db: Session | None = None) -> dict:
         req_timeout = 25.0
 
     try:
-        r = httpx.get(test_url, headers=req_headers, timeout=req_timeout, follow_redirects=True)
-        if r.status_code in (502, 503, 504) and source_id not in ("weatherapi", "agmarknet-data-gov-in"):
-            time.sleep(0.5)
-            r = httpx.get(test_url, headers=req_headers, timeout=req_timeout, follow_redirects=True)
-        http_status = r.status_code
-        if r.status_code == 200:
-            status = "success"
-        elif r.status_code in (401, 403):
-            status = "auth_required"
-            error_msg = f"HTTP {r.status_code} — authentication/authorization required."
+        if source_id == "nrsc-bhuvan":
+            with httpx.stream("GET", test_url, headers=req_headers, timeout=req_timeout, follow_redirects=True) as r:
+                http_status = r.status_code
+                next(r.iter_bytes(), b"")
+                status = "success" if r.status_code == 200 else "failed"
+                if r.status_code != 200:
+                    error_msg = f"HTTP {r.status_code}"
         else:
-            status = "failed"
-            error_msg = f"HTTP {r.status_code}"
+            r = httpx.get(test_url, headers=req_headers, timeout=req_timeout, follow_redirects=True)
+            if r.status_code in (502, 503, 504) and source_id not in ("weatherapi", "agmarknet-data-gov-in"):
+                time.sleep(0.5)
+                r = httpx.get(test_url, headers=req_headers, timeout=req_timeout, follow_redirects=True)
+            http_status = r.status_code
+            if r.status_code == 200:
+                status = "success"
+            elif r.status_code in (401, 403):
+                status = "auth_required"
+                error_msg = f"HTTP {r.status_code} — authentication/authorization required."
+            else:
+                status = "failed"
+                error_msg = f"HTTP {r.status_code}"
     except Exception as exc:
         error_msg = f"{type(exc).__name__}"
         # Never leak URLs containing API keys in error messages!

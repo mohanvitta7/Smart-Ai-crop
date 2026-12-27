@@ -227,3 +227,21 @@ def test_weatherapi_401_falls_back_to_open_meteo(monkeypatch):
     assert out["fallback_used"] is True
     assert out["fallback_from"] == "weatherapi"
     assert out["temperature_c"] == 26.4
+
+
+def test_open_meteo_429_falls_back_to_met_no(monkeypatch):
+    monkeypatch.setattr(
+        weather,
+        "fetch_open_meteo",
+        lambda _lat, _lon: (_ for _ in ()).throw(weather.WeatherError("Open-Meteo rate limit reached.")),
+    )
+    monkeypatch.setattr(
+        weather,
+        "fetch_met_no",
+        lambda _lat, _lon: {"provider": "met-no", "temperature_c": 24.1, "humidity_pct": 71},
+    )
+    out = weather.get_weather(None, None, None, "open-meteo", 16.31, 80.44, force_refresh=True)
+    assert out["provider"] == "met-no"
+    assert out["fallback_used"] is True
+    assert out["fallback_from"] == "open-meteo"
+    assert out["temperature_c"] == 24.1
