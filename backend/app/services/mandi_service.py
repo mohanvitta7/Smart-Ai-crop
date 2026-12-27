@@ -446,7 +446,13 @@ def get_geo_cities(db: Session, state: str | None = None, district: str | None =
     if state:
         q = q.where(func.lower(MarketPrice.state_name) == state.lower())
     if district:
-        q = q.where(func.lower(MarketPrice.district_name) == district.lower())
+        d_low = district.strip().lower()
+        d_variants = {d_low}
+        for k_alias, v_norm in _DISTRICT_ALIASES.items():
+            if d_low == v_norm.lower() or d_low == k_alias:
+                d_variants.add(k_alias)
+                d_variants.add(v_norm.lower())
+        q = q.where(func.lower(MarketPrice.district_name).in_(list(d_variants)))
     rows = db.scalars(q.distinct().order_by(MarketPrice.city)).all()
     return [r for r in rows if r]
 
@@ -456,7 +462,13 @@ def get_geo_markets(db: Session, state: str | None = None, district: str | None 
     if state:
         q = q.where(func.lower(MarketPrice.state_name) == state.lower())
     if district:
-        q = q.where(func.lower(MarketPrice.district_name) == district.lower())
+        d_low = district.strip().lower()
+        d_variants = {d_low}
+        for k_alias, v_norm in _DISTRICT_ALIASES.items():
+            if d_low == v_norm.lower() or d_low == k_alias:
+                d_variants.add(k_alias)
+                d_variants.add(v_norm.lower())
+        q = q.where(func.lower(MarketPrice.district_name).in_(list(d_variants)))
     if city:
         q = q.where(func.lower(MarketPrice.city) == city.lower())
     rows = db.execute(q.order_by(MarketPrice.market_name)).all()
@@ -513,7 +525,13 @@ def _apply_filters(q, state=None, district=None, city=None, village=None, market
     if state:
         q = q.where(func.lower(MarketPrice.state_name) == state.lower())
     if district:
-        q = q.where(func.lower(MarketPrice.district_name) == district.lower())
+        d_low = district.strip().lower()
+        d_variants = {d_low}
+        for k_alias, v_norm in _DISTRICT_ALIASES.items():
+            if d_low == v_norm.lower() or d_low == k_alias:
+                d_variants.add(k_alias)
+                d_variants.add(v_norm.lower())
+        q = q.where(func.lower(MarketPrice.district_name).in_(list(d_variants)))
     if city:
         q = q.where(func.lower(MarketPrice.city) == city.lower())
     if village:
