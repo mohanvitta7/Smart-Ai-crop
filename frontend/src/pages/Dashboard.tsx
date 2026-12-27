@@ -219,14 +219,14 @@ export default function Dashboard() {
                       <QualityBadge status={data.data_updated.rainfall_freshness} />
                     </div>
                     <p className="mt-1 text-forest-950/80">Latest: <strong>{fmtTime(data.data_updated.rainfall_observed_at)}</strong></p>
-                    <p className="text-forest-950/60">4-mo plan uses historical climate</p>
+                    <p className="text-forest-950/60">Seasonal baseline uses historical climate</p>
                   </div>
                   <div className="rounded-xl bg-white p-3 border border-cream-200">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-forest-900">Market Prices</span>
                       <QualityBadge status={data.data_updated.market_freshness} />
                     </div>
-                    <p className="mt-1 text-forest-950/80">Latest date: <strong>{data.data_updated.market_price_date ?? "Pending API key / CSV"}</strong></p>
+                    <p className="mt-1 text-forest-950/80">Latest date: <strong>{data.data_updated.market_price_date ?? "No recent market arrival"}</strong></p>
                     <p className="text-forest-950/60">Last sync: {fmtTime(data.data_updated.last_successful_sync_ist)}</p>
                   </div>
                 </div>
@@ -292,7 +292,7 @@ export default function Dashboard() {
                       <strong>{season} Historical Climate ({data.seasonal_climate.period})</strong>
                       <QualityBadge status="HISTORICAL" />
                     </div>
-                    <p className="mt-1">Avg Temp: <strong>{data.seasonal_climate.avg_temp_c}°C</strong> · Avg Humidity: <strong>{data.seasonal_climate.avg_humidity_pct}%</strong> · 4-Month Rainfall: <strong>{data.seasonal_climate.total_rainfall_mm} mm</strong></p>
+                    <p className="mt-1">Avg Temp: <strong>{data.seasonal_climate.avg_temp_c}°C</strong> · Avg Humidity: <strong>{data.seasonal_climate.avg_humidity_pct}%</strong> · Seasonal Rainfall: <strong>{data.seasonal_climate.total_rainfall_mm} mm</strong></p>
                     {seasonalChart.length > 0 && (
                       <div className="mt-2 h-24">
                         <ResponsiveContainer width="100%" height="100%">
@@ -339,7 +339,7 @@ export default function Dashboard() {
             <section className="card space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-2xl font-bold text-forest-900">Top 3 Suitable 4-Month Crops ({season})</h2>
+                  <h2 className="text-2xl font-bold text-forest-900">Top 3 Suitable Short-Duration Crops ({season})</h2>
                   <p className="text-xs text-forest-950/65">Strict ≤120-day window enforced · Engine: {data.recommendations.ml_engine} · Confidence: <strong>{data.recommendations.confidence}</strong></p>
                 </div>
                 <QualityBadge status="ESTIMATED" label={`CONFIDENCE: ${data.recommendations.confidence}`} />
@@ -355,7 +355,7 @@ export default function Dashboard() {
                       </div>
                       <span className="rounded-full bg-forest-800 px-3 py-1 text-sm font-bold text-white">{c.suitability_score}%</span>
                     </div>
-                    <p className="text-xs text-forest-950/75">Duration: <strong>{c.growing_duration_days}</strong> (fits 4-month plan)</p>
+                    <p className="text-xs text-forest-950/75">Duration: <strong>{c.growing_duration_days}</strong> (≤120 days)</p>
                     {c.recommended_variety && (
                       <p className="text-xs text-forest-950/80">Variety: <strong>{c.recommended_variety.name}</strong> ({c.recommended_variety.duration_days}d)</p>
                     )}

@@ -34,8 +34,8 @@ const TRANSLATIONS: Record<string, { en: string; te: string }> = {
   // Dashboard
   "dash.title": { en: "SmartCrop AI Dashboard", te: "స్మార్ట్‌క్రాప్ AI డ్యాష్‌బోర్డ్" },
   "dash.subtitle": {
-    en: "Real-time decision support for Andhra Pradesh & Telangana — verified 4-month crops, live weather, soil moisture, historical climate, and farm advisories.",
-    te: "ఆంధ్రప్రదేశ్ & తెలంగాణ రైతుల కోసం 4-నెలల పంటలు, వాతావరణం, నేల తేమ, మరియు వ్యవసాయ సలహాలు.",
+    en: "Real-time decision support for India — short-duration crops, live weather, soil moisture, historical climate, and farm advisories.",
+    te: "రైతుల కోసం పంటలు, వాతావరణం, నేల తేమ, మరియు వ్యవసాయ సలహాలు.",
   },
   "dash.dataTransparency": { en: "Data Transparency", te: "డేటా పారదర్శకత" },
   "dash.locHeader": {
@@ -52,7 +52,7 @@ const TRANSLATIONS: Record<string, { en: string; te: string }> = {
   "dash.weather": { en: "Real-Time Weather", te: "ప్రస్తుత వాతావరణం" },
   "dash.soilMoisture": { en: "Soil Moisture & Seasonal Climate", te: "నేల తేమ & సీజనల్ వాతావరణం" },
   "dash.soilHealth": { en: "Soil Health Assessment (ICAR Standards)", te: "నేల ఆరోగ్య విశ్లేషణ (ICAR)" },
-  "dash.topCrops": { en: "Top 3 Suitable 4-Month Crops", te: "అనువైన టాప్ 3 పంటలు (4 నెలలు)" },
+  "dash.topCrops": { en: "Top 3 Suitable Short-Duration Crops", te: "అనువైన టాప్ 3 పంటలు" },
   "dash.irrigationRisk": { en: "Irrigation & Disease Risk", te: "నీటిపారుదల & తెగుళ్ల ముప్పు" },
   "dash.yieldEst": { en: "Yield Estimate", te: "దిగుబడి అంచనా" },
   "dash.marketProfit": { en: "Market & Profit", te: "మార్కెట్ & లాభం" },

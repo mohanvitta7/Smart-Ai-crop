@@ -705,19 +705,21 @@ def get_price_history(
     by_date: dict[str, list[MarketPrice]] = {}
     by_market: dict[str, list[dict]] = {}
     for r in rows:
+        if r.modal_price_inr is not None and r.modal_price_inr <= 0:
+            continue
         by_date.setdefault(r.price_date, []).append(r)
         by_market.setdefault(r.market_name, []).append({
             "date": r.price_date,
-            "min_price": r.min_price_inr,
-            "max_price": r.max_price_inr,
-            "modal_price": r.modal_price_inr,
+            "min_price": r.min_price_inr if (r.min_price_inr is not None and r.min_price_inr > 0) else None,
+            "max_price": r.max_price_inr if (r.max_price_inr is not None and r.max_price_inr > 0) else None,
+            "modal_price": r.modal_price_inr if (r.modal_price_inr is not None and r.modal_price_inr > 0) else None,
         })
 
     series = []
     for d_str in sorted(by_date.keys()):
         grp = by_date[d_str]
-        mins = [x.min_price_inr for x in grp if x.min_price_inr is not None]
-        maxs = [x.max_price_inr for x in grp if x.max_price_inr is not None]
+        mins = [x.min_price_inr for x in grp if x.min_price_inr is not None and x.min_price_inr > 0]
+        maxs = [x.max_price_inr for x in grp if x.max_price_inr is not None and x.max_price_inr > 0]
         mods = [x.modal_price_inr for x in grp if x.modal_price_inr is not None]
         point: dict = {
             "date": d_str,

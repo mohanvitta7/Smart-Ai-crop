@@ -186,6 +186,39 @@ def fetch_live_weather_and_moisture(
             log_ingestion(db, "open-meteo-forecast", "failed", error_message=type(exc).__name__)
 
     if not wa_data and not om_data:
+        # Secondary live no-key fallback: MET Norway Locationforecast 2.0
+        try:
+            from app.weather import fetch_met_no
+
+            met = fetch_met_no(lat, lon)
+            return {
+                "available": True,
+                "quality_status": "DELAYED",
+                "provider": "met-no",
+                "source_label": met["source_label"],
+                "geo_resolution": "MET Norway global forecast grid",
+                "fallback_used": True,
+                "fallback_reason": fallback_reason or "Open-Meteo rate-limited; using MET Norway fallback.",
+                "observed_at": met.get("observed_at"),
+                "retrieved_at": retrieved_at,
+                "new_record_inserted": False,
+                "current": {
+                    "temperature_c": met.get("temperature_c"),
+                    "humidity_pct": met.get("humidity_pct"),
+                    "rainfall_mm": None,
+                    "wind_speed_kph": met.get("wind_speed_kph"),
+                    "wind_direction_deg": None,
+                    "pressure_hpa": None,
+                    "cloud_cover_pct": met.get("cloud_cover_pct"),
+                    "et0_mm_day": None,
+                    "observed_at": met.get("observed_at"),
+                },
+                "soil_moisture": {"available": False, "quality_status": "UNAVAILABLE", "source": "MET Norway fallback does not include soil moisture"},
+                "next_7d_rainfall_mm": None,
+                "daily_forecast": [],
+            }
+        except Exception:
+            pass
         if db:
             stale = _build_delayed_fallback_from_db(db, lat, lon, fallback_reason)
             if stale is not None:

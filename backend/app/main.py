@@ -100,6 +100,19 @@ def _need_model() -> None:
         raise HTTPException(503, "Model not trained yet. Run `python train_model.py` in the backend folder.")
 
 
+@app.get("/")
+def api_root():
+    return {
+        "name": "SmartCrop AI API",
+        "version": "2.0.0",
+        "status": "ok",
+        "health": "/api/health",
+        "v2_health": "/api/v2/health",
+        "docs": "/docs",
+        "openapi": "/openapi.json",
+    }
+
+
 @app.get("/api/health")
 def health():
     m = predictor.metrics

@@ -231,9 +231,9 @@ def get_sources_status(db: Session | None = None) -> dict:
         else:
             entry["key_configured"] = None
 
-        # Never show LIVE if the latest recorded probe actually failed
+        # Do not erase a previously successful source when the latest attempt had a transient failure
         if entry["access_status"] in ("LIVE", "HISTORICAL", "ESTIMATED", "DELAYED") and log and log.status == "failed":
-            entry["access_status"] = "UNAVAILABLE"
+            entry["access_status"] = "DELAYED" if ok_log else "UNAVAILABLE"
 
         obs_date = None
         if src["id"] == "agmarknet-data-gov-in":
