@@ -21,9 +21,11 @@ import sqlite3
 import sys
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, inspect, text
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 DEFAULT_SQLITE_PATH = BACKEND_DIR / "data" / "smartcrop.db"
 
 REFERENCE_SPECS: list[tuple[str, tuple[str, ...]]] = [
@@ -155,27 +157,28 @@ def migrate_incremental(sqlite_path: Path, target_url: str) -> dict:
     sq_conn.row_factory = sqlite3.Row
 
     engine = create_engine(target_url, pool_pre_ping=True)
+    from app.db import models as _models  # noqa: F401
+    from app.db.session import Base
+    Base.metadata.create_all(bind=engine)
+    dst_tables = set(inspect(engine).get_table_names())
 
     with engine.begin() as dst_conn:
         if is_postgres:
             sql_002 = BACKEND_DIR / "migrations" / "002_nationwide_mandi_prices.sql"
             if sql_002.exists():
-                for stmt in sql_002.read_text(encoding="utf-8").split(";"):
+                cleaned_sql = "\n".join(
+                    ln for ln in sql_002.read_text(encoding="utf-8").splitlines()
+                    if not ln.lstrip().startswith("--")
+                )
+                for stmt in cleaned_sql.split(";"):
                     s = stmt.strip()
                     if s:
                         dst_conn.execute(text(s))
-
-        ref_check = _verify_reference_tables(sq_conn, dst_conn)
-        district_map = ref_check["id_maps"].get("districts", {})
-        station_map = ref_check["id_maps"].get("monitoring_stations", {})
-        mandal_map: dict[int, int] = {}
-        plan_map: dict[int, int] = {}
-
-        results: dict[str, dict] = {}
+            dst_tables.update({"market_locations", "market_commodities", "market_sync_logs"})
 
         def _migrate_table(tbl: str, natural_cols: tuple[str, ...] | None, fk_remap: dict[str, dict[int, int]] | None = None, capture_map: dict[int, int] | None = None):
-            has_tbl = sq_conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (tbl,)).fetchone()
-            if not has_tbl:
+            has_src = sq_conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (tbl,)).fetchone()
+            if not has_src or tbl not in dst_tables:
                 return
             sq_rows = sq_conn.execute(f"SELECT * FROM {tbl} ORDER BY id").fetchall()
             dst_ids = {int(x) for x in dst_conn.execute(text(f"SELECT id FROM {tbl}")).scalars().all()}
@@ -189,6 +192,17 @@ def migrate_incremental(sqlite_path: Path, target_url: str) -> dict:
             inserted = 0
             skipped_dup = 0
             remapped_ids = 0
+            batch_with_id: list[dict] = []
+            batch_no_id: list[dict] = []
+
+            def _flush_batch(rows_list: list[dict], with_id: bool) -> None:
+                if not rows_list:
+                    return
+                sample = rows_list[0]
+                cols = ", ".join(sample.keys())
+                binds = ", ".join(f":{k}" for k in sample.keys())
+                dst_conn.execute(text(f"INSERT INTO {tbl} ({cols}) VALUES ({binds})"), rows_list)
+                rows_list.clear()
 
             for r in sq_rows:
                 rec = _adapt_row(tbl, dict(r), is_postgres)
@@ -209,15 +223,41 @@ def migrate_incremental(sqlite_path: Path, target_url: str) -> dict:
                         continue
 
                 id_collision = orig_id in dst_ids
+                if capture_map is None:
+                    data = {k: v for k, v in rec.items() if (not id_collision) or k != "id"}
+                    if not id_collision:
+                        dst_ids.add(orig_id)
+                        batch_with_id.append(data)
+                        if len(batch_with_id) >= 500:
+                            _flush_batch(batch_with_id, True)
+                    else:
+                        remapped_ids += 1
+                        batch_no_id.append(data)
+                        if len(batch_no_id) >= 500:
+                            _flush_batch(batch_no_id, False)
+                    if natural_cols:
+                        existing_nats[tuple(rec[c] for c in natural_cols)] = orig_id
+                    inserted += 1
+                    continue
+
                 new_id = _insert_row(dst_conn, tbl, rec, include_id=not id_collision, is_postgres=is_postgres)
                 dst_ids.add(new_id)
                 if id_collision:
                     remapped_ids += 1
                 if natural_cols:
                     existing_nats[tuple(rec[c] for c in natural_cols)] = new_id
-                if capture_map is not None:
-                    capture_map[orig_id] = new_id
+                capture_map[orig_id] = new_id
                 inserted += 1
+
+            _flush_batch(batch_with_id, True)
+            if is_postgres and batch_no_id:
+                dst_conn.execute(
+                    text(
+                        f"SELECT setval(pg_get_serial_sequence('{tbl}', 'id'), "
+                        f"COALESCE((SELECT MAX(id) FROM {tbl}), 1), true)"
+                    )
+                )
+            _flush_batch(batch_no_id, False)
 
             if is_postgres:
                 dst_conn.execute(
@@ -236,6 +276,18 @@ def migrate_incremental(sqlite_path: Path, target_url: str) -> dict:
                 "destination_final": final_dst,
             }
 
+        results: dict[str, dict] = {}
+        # Populate any empty reference tables first (supports fresh empty Neon projects)
+        for ref_tbl, ref_nats in REFERENCE_SPECS:
+            if int(dst_conn.execute(text(f"SELECT COUNT(*) FROM {ref_tbl}")).scalar() or 0) == 0:
+                _migrate_table(ref_tbl, ref_nats)
+
+        ref_check = _verify_reference_tables(sq_conn, dst_conn)
+        district_map = ref_check["id_maps"].get("districts", {})
+        station_map = ref_check["id_maps"].get("monitoring_stations", {})
+        mandal_map: dict[int, int] = {}
+        plan_map: dict[int, int] = {}
+
         # Strict FK order
         _migrate_table("mandals", ("district_id", "lgd_code"), fk_remap={"district_id": district_map}, capture_map=mandal_map)
         _migrate_table("villages", ("district_id", "name", "lgd_code"), fk_remap={"district_id": district_map, "mandal_id": mandal_map})
@@ -252,6 +304,7 @@ def migrate_incremental(sqlite_path: Path, target_url: str) -> dict:
         _migrate_table("sync_run_reports", ("job_id", "trigger_type", "started_at"))
 
     sq_conn.close()
+    engine.dispose()
     return {
         "reference_verification": ref_check["tables"],
         "reference_mismatches": ref_check["mismatches"],
