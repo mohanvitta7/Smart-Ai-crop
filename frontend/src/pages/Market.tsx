@@ -13,8 +13,6 @@ export default function Market() {
   const [state, setState] = useState(params.get("state") || "Andhra Pradesh");
   const [commodity, setCommodity] = useState("");
   const [mandi, setMandi] = useState<MandiPricesResult | null>(null);
-  const [csvText, setCsvText] = useState("");
-  const [csvMsg, setCsvMsg] = useState<string | null>(null);
 
   // Profitability Calculator inputs
   const [yieldQtl, setYieldQtl] = useState("24");
@@ -46,14 +44,6 @@ export default function Market() {
   useEffect(() => {
     calcProfit();
   }, []);
-
-  const uploadCsv = async () => {
-    if (!csvText.trim()) return;
-    const res = await apiV2.importMarketCsv(csvText);
-    setCsvMsg(`Imported ${res.inserted} new row(s), skipped ${res.skipped} duplicate/incomplete row(s).`);
-    setCsvText("");
-    loadPrices();
-  };
 
   const chartData = profit
     ? [
@@ -124,22 +114,8 @@ export default function Market() {
               </table>
             </div>
           ) : (
-            <p className="text-sm text-forest-950/70">No mandi records cached yet. Add `DATA_GOV_IN_API_KEY` to `backend/.env` or import an official CSV bulletin below.</p>
+            <p className="text-sm text-forest-950/70">No mandi records cached yet. Add `DATA_GOV_IN_API_KEY` to `backend/.env` for automated AGMARKNET sync.</p>
           )}
-
-          <details className="rounded-xl border border-cream-200 bg-cream-50 p-3 text-sm">
-            <summary className="cursor-pointer font-semibold text-forest-800">Import Official Agmarknet CSV Bulletin</summary>
-            <textarea
-              className="field mt-2 h-24 font-mono text-xs"
-              placeholder="State,District,Market,Commodity,Variety,Min Price,Max Price,Modal Price,Price Date"
-              value={csvText}
-              onChange={(e) => setCsvText(e.target.value)}
-            />
-            <div className="mt-2 flex items-center gap-3">
-              <button type="button" onClick={uploadCsv} className="btn-ghost">Import CSV</button>
-              {csvMsg && <span className="text-xs font-semibold text-forest-800">{csvMsg}</span>}
-            </div>
-          </details>
         </section>
 
         <section className="grid gap-6 lg:grid-cols-2">

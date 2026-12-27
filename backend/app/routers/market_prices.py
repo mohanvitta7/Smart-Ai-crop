@@ -2,7 +2,6 @@
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -10,11 +9,6 @@ from app.routers.platform import require_admin
 from app.services import mandi_service
 
 router = APIRouter(prefix="/api/market-prices", tags=["Nationwide Mandi Prices"])
-
-
-class MandiCsvIn(BaseModel):
-    csv_text: str = Field(..., min_length=10)
-    source_label: Optional[str] = None
 
 
 @router.get("")
@@ -173,10 +167,3 @@ def trigger_sync(
     db: Session = Depends(get_db),
 ):
     return mandi_service.sync_agmarknet_prices(db, state=state, page_size=page_size, max_pages=max_pages)
-
-
-@router.post("/import-csv", dependencies=[Depends(require_admin)])
-def import_csv(body: MandiCsvIn, db: Session = Depends(get_db)):
-    return mandi_service.import_agmarknet_csv(
-        db, body.csv_text, body.source_label or "AGMARKNET Official CSV"
-    )

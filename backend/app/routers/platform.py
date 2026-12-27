@@ -20,7 +20,6 @@ from app.services import (
     geography_service,
     market_service,
     notification_service,
-    planner_service,
     recommendation_service,
     scheduler_service,
     soil_service,
@@ -485,62 +484,6 @@ def recommend_hybrid(body: HybridRecommendIn, db: Session = Depends(get_db)):
 
 
 # ---------------------------------------------------------------------------
-# 4-Month Interactive Cultivation Planner
-# ---------------------------------------------------------------------------
-@router.post("/planner/preview")
-def planner_preview(body: PlanPreviewIn, db: Session = Depends(get_db)):
-    try:
-        return planner_service.generate_plan_preview(db, body.crop_slug, body.sowing_date, body.variety_name, body.area_acres)
-    except LookupError as exc:
-        raise HTTPException(404, str(exc))
-    except ValueError as exc:
-        raise HTTPException(422, str(exc))
-
-
-@router.post("/planner/plans")
-def planner_create(body: PlanCreateIn, db: Session = Depends(get_db)):
-    try:
-        return planner_service.create_saved_plan(
-            db,
-            body.crop_slug,
-            body.sowing_date,
-            state=body.state,
-            district=body.district,
-            mandal=body.mandal,
-            village=body.village,
-            season=body.season,
-            variety_name=body.variety_name,
-            area_acres=body.area_acres,
-            notes=body.notes,
-        )
-    except LookupError as exc:
-        raise HTTPException(404, str(exc))
-    except ValueError as exc:
-        raise HTTPException(422, str(exc))
-
-
-@router.get("/planner/plans")
-def planner_list(db: Session = Depends(get_db)):
-    return {"plans": planner_service.list_plans(db)}
-
-
-@router.get("/planner/plans/{plan_id}")
-def planner_get(plan_id: int, db: Session = Depends(get_db)):
-    plan = planner_service.get_plan(db, plan_id)
-    if not plan:
-        raise HTTPException(404, "Plan not found.")
-    return plan
-
-
-@router.patch("/planner/tasks/{task_id}")
-def planner_update_task(task_id: int, body: TaskUpdateIn, db: Session = Depends(get_db)):
-    updated = planner_service.update_task(db, task_id, body.completed, body.farmer_note)
-    if not updated:
-        raise HTTPException(404, "Task not found.")
-    return updated
-
-
-# ---------------------------------------------------------------------------
 # Fertilizer, Irrigation, Disease Risk & Yield Advisories
 # ---------------------------------------------------------------------------
 @router.post("/advisory/fertilizer")
@@ -595,13 +538,6 @@ def market_prices(
     db: Session = Depends(get_db),
 ):
     return market_service.fetch_and_cache_mandi_prices(db, state, commodity, district, limit)
-
-
-@router.post("/market/import-csv", dependencies=[Depends(require_admin)])
-def market_import_csv(body: CsvImportIn, db: Session = Depends(get_db)):
-    return market_service.import_mandi_csv(
-        db, body.csv_text, body.source_label or "Official Agmarknet CSV Import"
-    )
 
 
 @router.post("/market/profitability")
@@ -725,7 +661,6 @@ def dashboard_summary(body: DashboardSummaryIn, db: Session = Depends(get_db)):
 
     top_crop_slug = hybrid["recommendations"][0]["slug"] if hybrid["recommendations"] else "rice"
     sow_d = body.sowing_date or date.today()
-    planner = planner_service.generate_plan_preview(db, top_crop_slug, sow_d, area_acres=body.area_acres)
     fertilizer = advisory_service.build_fertilizer_plan(
         db, top_crop_slug, body.area_acres, body.n_kg_ha, body.p_kg_ha, body.k_kg_ha, eff_ph, eff_oc, 1
     )
@@ -794,7 +729,6 @@ def dashboard_summary(body: DashboardSummaryIn, db: Session = Depends(get_db)):
         "weather_alerts": weather_service.compute_weather_alerts(live_weather),
         "seasonal_climate": seasonal,
         "recommendations": hybrid,
-        "planner_preview": planner,
         "fertilizer": fertilizer,
         "irrigation": irrigation,
         "disease_risk": disease,

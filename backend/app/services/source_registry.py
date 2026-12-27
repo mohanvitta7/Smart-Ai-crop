@@ -191,30 +191,58 @@ SOURCES_CATALOG: list[dict] = [
 
 
 def get_sources_status(db: Session | None = None) -> dict:
-    # Reflect current server env configuration cleanly without exposing keys
+    # Reflect current server env configuration & latest probe logs cleanly without exposing keys
+    from sqlalchemy import func
+    from app.db.models import MarketPrice
+
     items = []
     latest_logs: dict[str, DataIngestionLog] = {}
+    latest_success: dict[str, DataIngestionLog] = {}
+    latest_mandi_date: str | None = None
     if db is not None:
         rows = db.scalars(
-            select(DataIngestionLog).order_by(desc(DataIngestionLog.started_at)).limit(100)
+            select(DataIngestionLog).order_by(desc(DataIngestionLog.started_at)).limit(200)
         ).all()
         for row in rows:
             latest_logs.setdefault(row.source_id, row)
+            if row.status == "success":
+                latest_success.setdefault(row.source_id, row)
+        arr = db.scalar(select(func.max(MarketPrice.arrival_date)))
+        if arr:
+            latest_mandi_date = arr.isoformat()
 
     for src in SOURCES_CATALOG:
         entry = dict(src)
+        log = latest_logs.get(src["id"])
+        ok_log = latest_success.get(src["id"])
+
         if src["id"] == "weatherapi":
             entry["key_configured"] = config.weatherapi_key() is not None
+            if not entry["key_configured"] or (log and log.status in ("auth_required", "failed")):
+                entry["access_status"] = "AUTH_REQUIRED"
         elif src["id"] == "agmarknet-data-gov-in":
             entry["key_configured"] = config.data_gov_in_key() is not None
-            if entry["key_configured"]:
+            if entry["key_configured"] and (not log or log.status == "success"):
                 entry["access_status"] = "DELAYED"
+            elif not entry["key_configured"] or (log and log.status == "auth_required"):
+                entry["access_status"] = "AUTH_REQUIRED"
         elif src["id"] == "imd":
             entry["key_configured"] = config.imd_api_token() is not None
         else:
             entry["key_configured"] = None
 
-        log = latest_logs.get(src["id"])
+        # Never show LIVE if the latest recorded probe actually failed
+        if entry["access_status"] in ("LIVE", "HISTORICAL", "ESTIMATED", "DELAYED") and log and log.status == "failed":
+            entry["access_status"] = "UNAVAILABLE"
+
+        obs_date = None
+        if src["id"] == "agmarknet-data-gov-in":
+            obs_date = latest_mandi_date
+        elif src["id"] == "open-meteo-archive":
+            obs_date = "~5-day ERA5 lag"
+        elif src["id"] == "nasa-power":
+            obs_date = "2019–2024 climatology"
+
         entry["last_ingestion"] = (
             {
                 "status": log.status,
@@ -223,8 +251,10 @@ def get_sources_status(db: Session | None = None) -> dict:
                 "latency_ms": log.latency_ms,
                 "error_message": log.error_message,
                 "started_at": log.started_at.isoformat() if log.started_at else None,
+                "last_successful_at": ok_log.started_at.isoformat() if ok_log and ok_log.started_at else None,
+                "latest_observation_date": obs_date,
             }
-            if log
+            if log or obs_date
             else None
         )
         items.append(entry)
@@ -277,10 +307,12 @@ def probe_source(source_id: str, db: Session | None = None) -> dict:
     error_msg = None
     status = "failed"
     test_url = src["url"]
+    req_headers = {"User-Agent": "SmartCropAI/2.0"}
+    req_timeout = 15.0
     if source_id == "open-meteo-forecast":
-        test_url = "https://api.open-meteo.com/v1/forecast?latitude=16.31&longitude=80.44&current=temperature_2m"
+        test_url = "https://api.open-meteo.com/v1/forecast?latitude=16.31&longitude=80.44&current=temperature_2m,relative_humidity_2m"
     elif source_id == "open-meteo-archive":
-        test_url = "https://archive-api.open-meteo.com/v1/archive?latitude=16.31&longitude=80.44&start_date=2024-06-01&end_date=2024-06-02&daily=temperature_2m_mean"
+        test_url = "https://archive-api.open-meteo.com/v1/archive?latitude=16.31&longitude=80.44&start_date=2026-12-15&end_date=2026-12-20&daily=temperature_2m_mean"
     elif source_id == "nasa-power":
         test_url = "https://power.larc.nasa.gov/api/temporal/monthly/point?parameters=T2M&community=AG&longitude=80.44&latitude=16.31&start=2023&end=2023&format=JSON"
     elif source_id == "isric-soilgrids":
@@ -301,12 +333,13 @@ def probe_source(source_id: str, db: Session | None = None) -> dict:
                 log_ingestion(db, source_id, status, error_message=error_msg)
             return {"source_id": source_id, "status": status, "error_message": error_msg}
         test_url = f"{src['url']}?api-key={key}&format=json&limit=1"
+        req_timeout = 25.0
 
     try:
-        r = httpx.get(test_url, timeout=10.0, follow_redirects=True)
+        r = httpx.get(test_url, headers=req_headers, timeout=req_timeout, follow_redirects=True)
         if r.status_code in (502, 503, 504) and source_id not in ("weatherapi", "agmarknet-data-gov-in"):
             time.sleep(0.5)
-            r = httpx.get(test_url, timeout=10.0, follow_redirects=True)
+            r = httpx.get(test_url, headers=req_headers, timeout=req_timeout, follow_redirects=True)
         http_status = r.status_code
         if r.status_code == 200:
             status = "success"

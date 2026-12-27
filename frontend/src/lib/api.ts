@@ -6,11 +6,9 @@ import type {
   HybridRecommendResult,
   LocationCandidate,
   MandiPricesResult,
-  PlannerPreview,
   PriorityStateSummary,
   ProfitabilityResult,
   RecommendResult,
-  SavedPlan,
   StateEntry,
   StateName,
   Subdistrict,
@@ -129,33 +127,12 @@ export const apiV2 = {
     request<{ id: number; duplicate: boolean; quality_status: string }>("/api/v2/soil/observations", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
     }),
-  previewPlan: (payload: { crop_slug: string; sowing_date: string; variety_name?: string; area_acres?: number }) =>
-    request<PlannerPreview>("/api/v2/planner/preview", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-    }),
-  createPlan: (payload: Record<string, unknown>) =>
-    request<SavedPlan>("/api/v2/planner/plans", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-    }),
-  listPlans: () => request<{ plans: SavedPlan[] }>("/api/v2/planner/plans"),
-  updateTask: (taskId: number, completed: boolean, farmerNote?: string) =>
-    request<SavedPlan>(`/api/v2/planner/tasks/${taskId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ completed, farmer_note: farmerNote }),
-    }),
   marketPrices: (state: string, commodity?: string, district?: string) => {
     const q = new URLSearchParams({ state });
     if (commodity) q.set("commodity", commodity);
     if (district) q.set("district", district);
     return request<MandiPricesResult>(`/api/v2/market/prices?${q}`);
   },
-  importMarketCsv: (csvText: string, sourceLabel?: string) =>
-    request<{ inserted: number; skipped: number }>("/api/v2/market/import-csv", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ csv_text: csvText, source_label: sourceLabel }),
-    }),
   profitability: (payload: {
     expected_yield_qtl_per_acre: number;
     selling_price_inr_per_qtl: number;

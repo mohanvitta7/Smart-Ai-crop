@@ -50,9 +50,9 @@ def test_sync_auth_required_without_key_and_admin_protection(monkeypatch):
     monkeypatch.delenv("DATA_GOV_IN_API_KEY", raising=False)
     monkeypatch.setenv("ADMIN_API_KEY", "test-admin-secret")
 
-    # Ordinary farmer cannot trigger sync or CSV import
+    # Ordinary farmer cannot trigger sync; removed CSV import returns 404/405
     assert client.post("/api/market-prices/sync").status_code == 401
-    assert client.post("/api/market-prices/import-csv", json={"csv_text": "State,Market,Commodity,Arrival_Date,Modal_Price\n"}).status_code == 401
+    assert client.post("/api/market-prices/import-csv", json={"csv_text": "State,Market,Commodity,Arrival_Date,Modal_Price\n"}).status_code in (404, 405)
 
     res = client.post("/api/market-prices/sync", headers={"X-Admin-Key": "test-admin-secret"})
     assert res.status_code == 200
@@ -103,30 +103,38 @@ def test_agmarknet_pagination_upsert_and_validation(monkeypatch):
 
 def test_top5_state_top5_india_history_7_30_90_and_compare(monkeypatch):
     monkeypatch.setenv("ADMIN_API_KEY", "test-admin-secret")
+    from datetime import datetime, timezone
     today = date(2026, 12, 27)
-    rows = [
-        "State,District,City,Market,Commodity,Variety,Grade,Arrival_Date,Min_Price,Max_Price,Modal_Price",
-        # Karnataka Tomato across 6 mandis (tests Top 5 cap & variety separation)
-        f"Karnataka,Bengaluru Urban,Bengaluru,Binny Mill (F&V),Tomato,Hybrid,FAQ,{(today - timedelta(days=1)).isoformat()},2000,3200,2800",
-        f"Karnataka,Mysuru,Mysuru,Mysuru Bandipalya,Tomato,Hybrid,FAQ,{today.isoformat()},1900,3000,2600",
-        f"Karnataka,Belagavi,Belagavi,Belagavi Market,Tomato,Hybrid,FAQ,{today.isoformat()},1800,2800,2450",
-        f"Karnataka,Hassan,Hassan,Hassan Mandi,Tomato,Hybrid,FAQ,{today.isoformat()},1700,2500,2300",
-        f"Karnataka,Davanagere,Davanagere,Davanagere APMC,Tomato,Hybrid,FAQ,{today.isoformat()},1600,2400,2150",
-        f"Karnataka,Ballari,Ballari,Ballari Market,Tomato,Hybrid,FAQ,{today.isoformat()},1500,2200,1950",
-        # Maharashtra & Andhra Pradesh higher/comparable Tomato mandis for All-India Top 5
-        f"Maharashtra,Nashik,Lasalgaon,Lasalgaon APMC,Tomato,Hybrid,FAQ,{today.isoformat()},2400,3600,3100",
-        f"Andhra Pradesh,Chittoor,Madanapalle,Madanapalle Market,Tomato,Hybrid,FAQ,{today.isoformat()},2300,3400,2950",
-        # Historical points at -5d, -20d, -75d (no interpolation!)
-        f"Karnataka,Mysuru,Mysuru,Mysuru Bandipalya,Tomato,Hybrid,FAQ,{(today - timedelta(days=5)).isoformat()},1500,2200,2000",
-        f"Karnataka,Mysuru,Mysuru,Mysuru Bandipalya,Tomato,Hybrid,FAQ,{(today - timedelta(days=20)).isoformat()},1200,1900,1600",
-        f"Karnataka,Mysuru,Mysuru,Mysuru Bandipalya,Tomato,Hybrid,FAQ,{(today - timedelta(days=75)).isoformat()},1000,1700,1400",
+    raw_rows = [
+        ("Karnataka", "Bengaluru Urban", "Bengaluru", "Binny Mill (F&V)", "Tomato", "Hybrid", "FAQ", (today - timedelta(days=1)).isoformat(), 2000, 3200, 2800),
+        ("Karnataka", "Mysuru", "Mysuru", "Mysuru Bandipalya", "Tomato", "Hybrid", "FAQ", today.isoformat(), 1900, 3000, 2600),
+        ("Karnataka", "Belagavi", "Belagavi", "Belagavi Market", "Tomato", "Hybrid", "FAQ", today.isoformat(), 1800, 2800, 2450),
+        ("Karnataka", "Hassan", "Hassan", "Hassan Mandi", "Tomato", "Hybrid", "FAQ", today.isoformat(), 1700, 2500, 2300),
+        ("Karnataka", "Davanagere", "Davanagere", "Davanagere APMC", "Tomato", "Hybrid", "FAQ", today.isoformat(), 1600, 2400, 2150),
+        ("Karnataka", "Ballari", "Ballari", "Ballari Market", "Tomato", "Hybrid", "FAQ", today.isoformat(), 1500, 2200, 1950),
+        ("Maharashtra", "Nashik", "Lasalgaon", "Lasalgaon APMC", "Tomato", "Hybrid", "FAQ", today.isoformat(), 2400, 3600, 3100),
+        ("Andhra Pradesh", "Chittoor", "Madanapalle", "Madanapalle Market", "Tomato", "Hybrid", "FAQ", today.isoformat(), 2300, 3400, 2950),
+        ("Karnataka", "Mysuru", "Mysuru", "Mysuru Bandipalya", "Tomato", "Hybrid", "FAQ", (today - timedelta(days=5)).isoformat(), 1500, 2200, 2000),
+        ("Karnataka", "Mysuru", "Mysuru", "Mysuru Bandipalya", "Tomato", "Hybrid", "FAQ", (today - timedelta(days=20)).isoformat(), 1200, 1900, 1600),
+        ("Karnataka", "Mysuru", "Mysuru", "Mysuru Bandipalya", "Tomato", "Hybrid", "FAQ", (today - timedelta(days=75)).isoformat(), 1000, 1700, 1400),
     ]
-    imp = client.post(
-        "/api/market-prices/import-csv",
-        json={"csv_text": "\n".join(rows), "source_label": "TEST_AGMARKNET"},
-        headers={"X-Admin-Key": "test-admin-secret"},
-    )
-    assert imp.status_code == 200 and imp.json()["inserted"] == 11
+    now_utc = datetime.now(timezone.utc)
+    with SessionLocal() as db:
+        inserted = 0
+        for st, dist, city, mkt, comm, var, grd, dt, mn, mx, md in raw_rows:
+            res = mandi_service._upsert_price_record(
+                db,
+                {
+                    "State": st, "District": dist, "City": city, "Market": mkt,
+                    "Commodity": comm, "Variety": var, "Grade": grd, "Arrival_Date": dt,
+                    "Min_Price": mn, "Max_Price": mx, "Modal_Price": md,
+                },
+                "TEST_AGMARKNET", "HISTORICAL", now_utc,
+            )
+            if res == "inserted":
+                inserted += 1
+        db.commit()
+        assert inserted == 11
 
     # Geographical hierarchy
     states = client.get("/api/market-prices/states").json()["states"]

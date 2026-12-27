@@ -7,7 +7,6 @@ const BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
 
 const LINKS = [
   { to: "/dashboard", key: "nav.dashboard" },
-  { to: "/planner", key: "nav.planner" },
   { to: "/recommend", key: "nav.recommend" },
   { to: "/market", key: "nav.market" },
   { to: "/mandi-prices", key: "nav.mandi" },
@@ -44,7 +43,7 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b border-cream-200 bg-cream-50/95 backdrop-blur print:hidden">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-1.5 px-3 py-3 sm:gap-2 sm:px-4">
           <Logo />
           <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Main">
             {LINKS.map((l) => (
@@ -54,12 +53,12 @@ export default function Layout() {
               </NavLink>
             ))}
           </nav>
-          <div className="flex items-center gap-2 relative">
+          <div className="flex items-center gap-1.5 sm:gap-2 relative shrink-0">
             <button
               type="button"
               onClick={() => setNotifOpen((v) => !v)}
               aria-label="Notifications"
-              className="rounded-lg border border-cream-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-forest-900 hover:bg-leaf-100"
+              className="rounded-lg border border-cream-200 bg-white px-2 py-1 text-xs font-semibold text-forest-900 hover:bg-leaf-100"
             >
               Alerts ({notifs.length})
             </button>
@@ -101,7 +100,7 @@ export default function Layout() {
                 తెలుగు
               </button>
             </div>
-            <button className="btn-ghost xl:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Toggle menu">
+            <button className="btn-ghost !px-2.5 !py-1 text-xs xl:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Toggle menu">
               {open ? t("nav.close") : t("nav.menu")}
             </button>
           </div>

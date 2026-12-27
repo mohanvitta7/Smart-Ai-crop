@@ -399,48 +399,6 @@ def sync_agmarknet_prices(
     }
 
 
-def import_agmarknet_csv(db: Session, csv_text: str, source_label: str = "AGMARKNET Official CSV") -> dict:
-    reader = csv.DictReader(io.StringIO(csv_text))
-    now_utc = datetime.now(timezone.utc)
-    inserted = 0
-    updated = 0
-    skipped = 0
-    invalid = 0
-    latest_date: date | None = None
-
-    for row in reader:
-        outcome = _upsert_price_record(db, row, source_label, "HISTORICAL", now_utc)
-        if outcome == "inserted":
-            inserted += 1
-        elif outcome == "updated":
-            updated += 1
-        elif outcome == "duplicate":
-            skipped += 1
-        else:
-            invalid += 1
-        raw_d = row.get("Arrival_Date") or row.get("arrival_date") or row.get("Price Date") or row.get("price_date")
-        d_obj, _ = parse_arrival_date(raw_d)
-        if d_obj and (latest_date is None or d_obj > latest_date):
-            latest_date = d_obj
-
-    db.add(
-        MarketSyncLog(
-            state_name="CSV_IMPORT",
-            resource_id=config.agmarknet_resource_id(),
-            status="success",
-            records_fetched=inserted + updated + skipped + invalid,
-            records_inserted=inserted,
-            records_updated=updated,
-            duplicates_skipped=skipped,
-            latest_arrival_date=latest_date.isoformat() if latest_date else None,
-            started_at=now_utc,
-            finished_at=datetime.now(timezone.utc),
-        )
-    )
-    db.commit()
-    return {"inserted": inserted, "updated": updated, "skipped": skipped, "invalid": invalid}
-
-
 # ---------------------------------------------------------------------------
 # Geographical & Commodity Selectors
 # ---------------------------------------------------------------------------

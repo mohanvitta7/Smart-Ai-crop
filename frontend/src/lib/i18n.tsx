@@ -7,7 +7,6 @@ const STORAGE_KEY = "smartcrop:lang";
 const TRANSLATIONS: Record<string, { en: string; te: string }> = {
   // Navigation
   "nav.dashboard": { en: "Dashboard", te: "డ్యాష్‌బోర్డ్" },
-  "nav.planner": { en: "4-Month Planner", te: "4-నెలల ప్రణాళిక" },
   "nav.recommend": { en: "Crop ML", te: "పంట సిఫార్సు" },
   "nav.market": { en: "Market & Profit", te: "మార్కెట్ & లాభం" },
   "nav.mandi": { en: "Mandi Prices", te: "మండి ధరలు" },
@@ -38,7 +37,6 @@ const TRANSLATIONS: Record<string, { en: string; te: string }> = {
     en: "Real-time decision support for Andhra Pradesh & Telangana — verified 4-month crops, live weather, soil moisture, historical climate, and farm advisories.",
     te: "ఆంధ్రప్రదేశ్ & తెలంగాణ రైతుల కోసం 4-నెలల పంటలు, వాతావరణం, నేల తేమ, మరియు వ్యవసాయ సలహాలు.",
   },
-  "dash.openPlanner": { en: "Open 4-Month Planner", te: "4-నెలల ప్రణాళిక తెరవండి" },
   "dash.dataTransparency": { en: "Data Transparency", te: "డేటా పారదర్శకత" },
   "dash.locHeader": {
     en: "1. Location, Season & Optional Soil Health Card",
@@ -59,19 +57,11 @@ const TRANSLATIONS: Record<string, { en: string; te: string }> = {
   "dash.yieldEst": { en: "Yield Estimate", te: "దిగుబడి అంచనా" },
   "dash.marketProfit": { en: "Market & Profit", te: "మార్కెట్ & లాభం" },
 
-  // Planner
-  "plan.title": { en: "4-Month Cultivation Planner", te: "4-నెలల సాగు ప్రణాళిక" },
-  "plan.subtitle": {
-    en: "Strict sowing-to-harvest schedule (Month 1 Sowing → Month 2 Vegetative → Month 3 Flowering/Fruiting → Month 4 Harvesting). Only verified ≤120-day crops allowed.",
-    te: "విత్తనం నుండి కోత వరకు 4-నెలల సాగు షెడ్యూల్ (≤120 రోజుల పంటలు మాత్రమే).",
-  },
-  "plan.save": { en: "Save & Track Plan", te: "ప్రణాళిక సేవ్ చేయండి" },
-
   // Market
   "mkt.title": { en: "Market Prices & Profitability", te: "మార్కెట్ ధరలు & లాభదాయకత" },
   "mkt.subtitle": {
-    en: "Official Agmarknet (data.gov.in) mandi integration, CSV bulletin import, and transparent profit estimation.",
-    te: "అధికారిక ఆగ్మార్క్‌నెట్ మండి ధరలు, CSV దిగుమతి, మరియు లాభ అంచనా.",
+    en: "Official Agmarknet (data.gov.in) mandi integration and transparent profit estimation.",
+    te: "అధికారిక ఆగ్మార్క్‌నెట్ మండి ధరలు మరియు లాభ అంచనా.",
   },
   "mkt.fetch": { en: "Fetch Prices", te: "ధరలు పొందండి" },
   "mkt.calc": { en: "Calculate Profit Estimate", te: "లాభం లెక్కించండి" },

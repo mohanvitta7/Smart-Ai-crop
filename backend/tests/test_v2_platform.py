@@ -126,36 +126,7 @@ def test_hybrid_recommendation_works_with_xgboost_and_missing_inputs():
     assert len(body["recommendations"]) == 3
 
 
-def test_planner_rejects_long_duration_crop_and_tracks_4_month_tasks():
-    bad = client.post("/api/v2/planner/preview", json={"crop_slug": "cotton", "sowing_date": "2026-07-01"})
-    assert bad.status_code == 422
-
-    prev = client.post("/api/v2/planner/preview", json={"crop_slug": "mungbean", "sowing_date": "2026-07-01", "area_acres": 2.0})
-    assert prev.status_code == 200
-    assert [m["month_number"] for m in prev.json()["months"]] == [1, 2, 3, 4]
-
-    created = client.post("/api/v2/planner/plans", json={
-        "crop_slug": "rice",
-        "sowing_date": date.today().isoformat(),
-        "state": "Telangana",
-        "district": "Karimnagar",
-        "season": "Kharif",
-        "area_acres": 2.5,
-    })
-    assert created.status_code == 200
-    plan = created.json()
-    assert plan["completed_tasks"] == 0 and plan["total_tasks"] > 0
-
-    first_task_id = plan["tasks"][0]["id"]
-    upd = client.patch(f"/api/v2/planner/tasks/{first_task_id}", json={"completed": True, "farmer_note": "Nursery ready"})
-    assert upd.status_code == 200
-    assert upd.json()["completed_tasks"] == 1
-    assert upd.json()["progress_pct"] > 0
-
-
-def test_fertilizer_irrigation_disease_yield_and_market(monkeypatch):
-    monkeypatch.setenv("ADMIN_API_KEY", "test-admin-secret")
-    headers = {"X-Admin-Key": "test-admin-secret"}
+def test_fertilizer_irrigation_disease_yield_and_market():
     f = client.post("/api/v2/advisory/fertilizer", json={"crop_slug": "rice", "area_acres": 2.0, "n_kg_ha": 210, "ph": 6.5})
     assert f.status_code == 200 and len(f.json()["stages"]) >= 2
 
@@ -176,15 +147,10 @@ def test_fertilizer_irrigation_disease_yield_and_market(monkeypatch):
     assert yld.status_code == 200 and yld.json()["available"] is True
     assert yld.json()["estimated_total_production_qtl"]["expected"] > 15
 
-    # Market CSV import & profitability
-    m_csv = (
-        "State,District,Market,Commodity,Variety,Min Price,Max Price,Modal Price,Price Date\n"
-        "Andhra Pradesh,Guntur,Tenali,Paddy(Dhan)(Common),MTU-1010,2180,2350,2260,2026-12-20\n"
-    )
-    imp = client.post("/api/v2/market/import-csv", json={"csv_text": m_csv}, headers=headers)
-    assert imp.status_code == 200
-    mp = client.get("/api/v2/market/prices", params={"state": "Andhra Pradesh", "commodity": "Paddy"})
-    assert mp.status_code == 200 and len(mp.json()["prices"]) >= 1
+    # Market endpoint & profitability (CSV import removed)
+    assert client.post("/api/v2/market/import-csv", json={"csv_text": "x"}).status_code in (404, 405)
+    mp = client.get("/api/v2/market/prices", params={"state": "Andhra Pradesh"})
+    assert mp.status_code == 200
 
     prof = client.post("/api/v2/market/profitability", json={
         "expected_yield_qtl_per_acre": 24, "selling_price_inr_per_qtl": 2260, "cultivation_cost_inr_per_acre": 24000, "area_acres": 2,
@@ -206,4 +172,4 @@ def test_ml_comparison_and_dashboard_summary_offline():
     d = dash.json()
     assert d["location"]["nearest_station"]["district"] == "Guntur"
     assert len(d["recommendations"]["recommendations"]) == 3
-    assert len(d["planner_preview"]["months"]) == 4
+    assert "weather_alerts" in d

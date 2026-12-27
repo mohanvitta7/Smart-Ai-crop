@@ -313,6 +313,11 @@ export interface DashboardSummary {
     soilgrids_estimate: Record<string, any>;
     latest_stored_observation: Record<string, any> | null;
   };
+  weather_alerts?: {
+    alerts: { type: string; severity: string; title: string; message: string }[];
+    sowing_advice: string;
+    rain_7d_mm?: number;
+  };
   weather: Record<string, any>;
   seasonal_climate: Record<string, any>;
   recommendations: HybridRecommendResult;

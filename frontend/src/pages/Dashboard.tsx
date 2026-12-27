@@ -105,7 +105,7 @@ export default function Dashboard() {
         subtitle={t("dash.subtitle")}
       >
         <div className="flex flex-wrap gap-2">
-          <Link to="/planner" className="btn-primary">{t("dash.openPlanner")}</Link>
+          <Link to="/mandi-prices" className="btn-primary">Nationwide Mandi Prices</Link>
           <Link to="/data-sources" className="btn-ghost">{t("dash.dataTransparency")}</Link>
         </div>
       </PageHeader>
@@ -364,8 +364,8 @@ export default function Dashboard() {
                       <div className="rounded-lg bg-white p-2">Weather fit: <strong>{c.weather_compatibility_score}%</strong></div>
                     </div>
                     <p className="text-[11px] text-forest-950/60">Harvest: {c.expected_harvest_period}</p>
-                    <Link to={`/planner?crop=${c.slug}&state=${encodeURIComponent(state)}&district=${encodeURIComponent(district)}&season=${season}`} className="btn-primary w-full !py-2 text-xs">
-                      Plan 4-Month Schedule
+                    <Link to={`/recommend?state=${encodeURIComponent(state)}&district=${encodeURIComponent(district)}`} className="btn-primary w-full !py-2 text-xs">
+                      Run Crop ML Analysis
                     </Link>
                   </article>
                 ))}
@@ -385,22 +385,28 @@ export default function Dashboard() {
               </details>
             </section>
 
-            {/* 6, 7, 8, 9. Planner Preview, Fertilizer, Irrigation, Disease Risk */}
+            {/* 6, 7, 8, 9. Weather Alerts, Irrigation, Disease Risk */}
             <section className="grid gap-6 lg:grid-cols-2">
               <div className="card space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xl font-bold text-forest-900">4-Month Plan: {data.planner_preview.crop_name}</h2>
-                  <Link to={`/planner?crop=${data.planner_preview.crop_slug}`} className="text-xs font-semibold text-forest-700 underline">Track Progress</Link>
+                  <h2 className="text-xl font-bold text-forest-900">Weather Alerts &amp; Sowing Advice</h2>
+                  <QualityBadge status={data.weather.available ? "LIVE" : "UNAVAILABLE"} />
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {data.planner_preview.months.map((m) => (
-                    <div key={m.month_number} className="rounded-xl border border-cream-200 bg-cream-50 p-3 text-xs">
-                      <p className="font-bold text-forest-800">Month {m.month_number}: {m.stage_name}</p>
-                      <p className="mt-0.5 font-semibold text-forest-950">{m.title}</p>
-                      <p className="mt-1 text-forest-950/70">{m.tasks.length} key tasks · {m.start_date} → {m.end_date}</p>
-                    </div>
-                  ))}
-                </div>
+                <p className="rounded-xl bg-leaf-100 p-3 text-xs text-forest-900">
+                  <strong>Sowing Guidance:</strong> {data.weather_alerts?.sowing_advice ?? "Monitor local 7-day forecast before sowing."}
+                </p>
+                {(data.weather_alerts?.alerts ?? []).length === 0 ? (
+                  <p className="text-xs text-forest-950/70">No severe rainfall, heatwave, or dry-spell alerts triggered for the next 7 days.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {(data.weather_alerts?.alerts ?? []).map((al: { type: string; title: string; message: string; severity: string }) => (
+                      <div key={al.type} className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs">
+                        <strong className="text-amber-950">{al.title}</strong>
+                        <p className="mt-0.5 text-amber-900">{al.message}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="card space-y-3">
