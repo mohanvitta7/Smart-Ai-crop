@@ -228,6 +228,59 @@ def weather(state: str | None = Query(None, min_length=1, max_length=80),
     except ProviderNotConfigured as e:
         raise HTTPException(400, str(e))
     except WeatherError as e:
+        if state and district and ("rate limit" in str(e).lower() or "429" in str(e)):
+            from sqlalchemy import desc, select
+            from app.db.models import WeatherObservation
+            from app.db.session import SessionLocal
+            from app.weather import RAINFALL_NOTE, resolve_coordinates
+
+            def _iso(val):
+                return val.isoformat() if hasattr(val, "isoformat") else val
+
+            with SessionLocal() as db:
+                row = db.scalars(
+                    select(WeatherObservation)
+                    .where(
+                        WeatherObservation.state_name.ilike(state),
+                        WeatherObservation.district_name.ilike(district),
+                        WeatherObservation.temperature_c.is_not(None),
+                        WeatherObservation.humidity_pct.is_not(None),
+                    )
+                    .order_by(desc(WeatherObservation.observed_at))
+                    .limit(1)
+                ).first()
+                if row is not None:
+                    loc = resolve_coordinates(state, district, village, latitude, longitude, subdistrict, location_method)
+                    return {
+                        "provider": "open-meteo-cached",
+                        "source_label": f"{row.source} (Cached Fallback)",
+                        "data_kind": "Cached weather observation from Neon database (upstream provider rate-limited).",
+                        "temperature_c": round(float(row.temperature_c), 1),
+                        "humidity_pct": round(float(row.humidity_pct), 0),
+                        "wind_speed_kph": row.wind_speed_kph,
+                        "cloud_cover_pct": row.cloud_cover_pct,
+                        "weather_description": row.weather_description,
+                        "weather_icon_url": None,
+                        "observed_at": _iso(row.observed_at),
+                        "observed_timezone": "UTC",
+                        "retrieved_at": _iso(row.retrieved_at),
+                        "daily_forecast": [],
+                        "reference_precipitation": {
+                            "current_hour_mm": row.rainfall_mm,
+                            "current_precipitation_mm": row.rainfall_mm,
+                            "past_7_days_mm": None,
+                            "today_and_next_6_days_forecast_mm": None,
+                            "current_value_description": "Cached observation precipitation; reference only.",
+                            "forecast_value_description": "Unavailable during upstream rate limit.",
+                            "note": "Reference only; not matched to dataset rainfall period.",
+                        },
+                        "rainfall_usable_for_model": False,
+                        "rainfall_note": RAINFALL_NOTE,
+                        "fallback_used": True,
+                        "fallback_from": provider,
+                        "fallback_reason": str(e),
+                        "location": loc,
+                    }
         raise HTTPException(502, str(e))
     except ValueError as e:
         raise HTTPException(422, str(e))

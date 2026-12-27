@@ -223,7 +223,7 @@ def migrate_incremental(sqlite_path: Path, target_url: str) -> dict:
                         continue
 
                 id_collision = orig_id in dst_ids
-                if capture_map is None:
+                if capture_map is None and len(sq_rows) > 200:
                     data = {k: v for k, v in rec.items() if (not id_collision) or k != "id"}
                     if not id_collision:
                         dst_ids.add(orig_id)
@@ -246,7 +246,8 @@ def migrate_incremental(sqlite_path: Path, target_url: str) -> dict:
                     remapped_ids += 1
                 if natural_cols:
                     existing_nats[tuple(rec[c] for c in natural_cols)] = new_id
-                capture_map[orig_id] = new_id
+                if capture_map is not None:
+                    capture_map[orig_id] = new_id
                 inserted += 1
 
             _flush_batch(batch_with_id, True)

@@ -65,6 +65,16 @@ def fetch_and_cache_mandi_prices(
         q = q.where(MarketPrice.district_name.ilike(f"%{district}%"))
     rows = db.scalars(q.order_by(desc(MarketPrice.price_date)).limit(limit)).all()
 
+    if not rows and district and commodity:
+        q2 = select(MarketPrice).where(
+            func.lower(MarketPrice.state_name) == state.lower(),
+            MarketPrice.commodity.ilike(f"%{commodity}%"),
+        )
+        rows = db.scalars(q2.order_by(desc(MarketPrice.price_date)).limit(limit)).all()
+    if not rows and (district or commodity):
+        q3 = select(MarketPrice).where(func.lower(MarketPrice.state_name) == state.lower())
+        rows = db.scalars(q3.order_by(desc(MarketPrice.price_date)).limit(limit)).all()
+
     return {
         "state": state,
         "district": district,

@@ -22,7 +22,7 @@ export function QualityBadge({ status, label }: { status?: string | null; label?
   const cls = BADGE_STYLES[key] ?? BADGE_STYLES.UNAVAILABLE;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold tracking-wide ${cls}`}
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${cls}`}
       title={`Data quality status: ${key}`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
@@ -43,8 +43,8 @@ export function MetricTile({
   status?: string;
 }) {
   return (
-    <div className="rounded-xl border border-cream-200 bg-cream-50 p-3.5">
-      <div className="flex items-center justify-between gap-2">
+    <div className="rounded-xl border border-cream-200 bg-cream-50 p-3.5 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
         <p className="text-xs font-medium text-forest-950/65">{label}</p>
         {status && <QualityBadge status={status} />}
       </div>
