@@ -22,7 +22,7 @@ function Logo() {
         <circle cx="16" cy="16" r="16" fill="#14412A" />
         <path d="M16 25V13M16 17c-4 0-6-2-6-6 4 0 6 2 6 6Zm0 2c4 0 6-2 6-6-4 0-6 2-6 6Z" stroke="#C9E6D0" strokeWidth="1.8" fill="none" strokeLinecap="round" />
       </svg>
-      <span className="font-display text-lg font-bold tracking-wide text-forest-900">SMART CROP</span>
+      <span className="font-display text-sm sm:text-lg font-bold tracking-wide text-forest-900 whitespace-nowrap">SMART CROP</span>
     </Link>
   );
 }
@@ -53,14 +53,14 @@ export default function Layout() {
               </NavLink>
             ))}
           </nav>
-          <div className="flex items-center gap-1.5 sm:gap-2 relative shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 relative shrink-0">
             <button
               type="button"
               onClick={() => setNotifOpen((v) => !v)}
               aria-label="Notifications"
-              className="rounded-lg border border-cream-200 bg-white px-2 py-1 text-xs font-semibold text-forest-900 hover:bg-leaf-100"
+              className="rounded-lg border border-cream-200 bg-white px-1.5 py-1 text-[11px] sm:px-2 sm:text-xs font-semibold text-forest-900 hover:bg-leaf-100 whitespace-nowrap"
             >
-              Alerts ({notifs.length})
+              <span className="hidden sm:inline">Alerts</span><span className="sm:hidden">🔔</span> ({notifs.length})
             </button>
             {notifOpen && (
               <div className="absolute right-0 top-11 z-40 w-80 max-w-[90vw] rounded-2xl border border-cream-200 bg-white p-3 shadow-lg text-xs space-y-2">
@@ -82,12 +82,12 @@ export default function Layout() {
                 )}
               </div>
             )}
-            <div className="inline-flex rounded-lg border border-cream-200 bg-white p-0.5 text-xs font-semibold" role="group" aria-label="Language">
+            <div className="inline-flex rounded-lg border border-cream-200 bg-white p-0.5 text-[11px] sm:text-xs font-semibold" role="group" aria-label="Language">
               <button
                 type="button"
                 onClick={() => setLang("en")}
                 aria-pressed={lang === "en"}
-                className={`rounded-md px-2 py-1 ${lang === "en" ? "bg-forest-800 text-white" : "text-forest-900"}`}
+                className={`rounded-md px-1.5 sm:px-2 py-1 ${lang === "en" ? "bg-forest-800 text-white" : "text-forest-900"}`}
               >
                 EN
               </button>
@@ -95,12 +95,12 @@ export default function Layout() {
                 type="button"
                 onClick={() => setLang("te")}
                 aria-pressed={lang === "te"}
-                className={`rounded-md px-2 py-1 ${lang === "te" ? "bg-forest-800 text-white" : "text-forest-900"}`}
+                className={`rounded-md px-1.5 sm:px-2 py-1 ${lang === "te" ? "bg-forest-800 text-white" : "text-forest-900"}`}
               >
                 తెలుగు
               </button>
             </div>
-            <button className="btn-ghost !px-2.5 !py-1 text-xs xl:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Toggle menu">
+            <button className="btn-ghost !px-2 !py-1 text-[11px] sm:!px-2.5 sm:text-xs xl:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Toggle menu">
               {open ? t("nav.close") : t("nav.menu")}
             </button>
           </div>

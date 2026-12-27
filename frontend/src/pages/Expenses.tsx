@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { PageHeader } from "../components/ui";
 import { QualityBadge } from "../components/QualityBadge";
+import { useI18n } from "../lib/i18n";
 
 export default function Expenses() {
+  const { t } = useI18n();
   const [area, setArea] = useState("2");
   const [seeds, setSeeds] = useState("3500");
   const [fertilizer, setFertilizer] = useState("6500");
@@ -29,8 +31,8 @@ export default function Expenses() {
   return (
     <>
       <PageHeader
-        title="Farming Expense & Return Calculator"
-        subtitle="Plan total cultivation costs across seeds, fertilizers, labour, irrigation, and transport against expected yield and mandi price."
+        title={t("exp.title")}
+        subtitle={t("exp.subtitle")}
       />
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
         <section className="card space-y-4">

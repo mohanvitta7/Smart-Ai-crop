@@ -74,6 +74,11 @@ const TRANSLATIONS: Record<string, { en: string; te: string }> = {
   // Data Sources & About
   "src.title": { en: "Data Sources & Quality Transparency", te: "డేటా వనరులు & నాణ్యత" },
   "about.title": { en: "About the project", te: "ప్రాజెక్ట్ వివరాలు" },
+  "exp.title": { en: "Farming Expense & Return Calculator", te: "వ్యవసాయ ఖర్చు & రాబడి లెక్కింపు" },
+  "exp.subtitle": {
+    en: "Plan total cultivation costs across seeds, fertilizers, labour, irrigation, and transport against expected yield and mandi price.",
+    te: "విత్తనాలు, ఎరువులు, కూలీ, నీటిపారుదల మరియు రవాణా ఖర్చులను అంచనా దిగుబడి మరియు మండి ధరతో పోల్చండి.",
+  },
 
   // Nationwide Mandi Prices
   "mandi.title": { en: "Nationwide Mandi Prices", te: "దేశవ్యాప్త మండి ధరలు" },

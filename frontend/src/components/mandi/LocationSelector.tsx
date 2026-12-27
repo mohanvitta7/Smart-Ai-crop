@@ -60,7 +60,7 @@ export function LocationSelector({
         <label className="label" htmlFor="mp-mkt">Individual Mandi</label>
         <select id="mp-mkt" className="field" value={market} onChange={(e) => onMarketChange(e.target.value)}>
           <option value="">All Registered Mandis ({markets.length})</option>
-          {markets.map((m) => <option key={`${m.state}-${m.market}`} value={m.market}>{m.market}</option>)}
+          {(state ? markets : markets.slice(0, 150)).map((m) => <option key={`${m.state}-${m.market}`} value={m.market}>{m.market}</option>)}
         </select>
       </div>
     </div>
