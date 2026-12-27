@@ -30,5 +30,7 @@ services:
         sync: false
       - key: DATA_GOV_IN_API_KEY
         sync: false
+      - key: AGMARKNET_RESOURCE_ID
+        value: "35985678-0d79-46b4-9ed6-6f13308a1d24"
       - key: IMD_API_TOKEN
         sync: false

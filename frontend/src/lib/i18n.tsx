@@ -10,6 +10,7 @@ const TRANSLATIONS: Record<string, { en: string; te: string }> = {
   "nav.planner": { en: "4-Month Planner", te: "4-నెలల ప్రణాళిక" },
   "nav.recommend": { en: "Crop ML", te: "పంట సిఫార్సు" },
   "nav.market": { en: "Market & Profit", te: "మార్కెట్ & లాభం" },
+  "nav.mandi": { en: "Mandi Prices", te: "మండి ధరలు" },
   "nav.sources": { en: "Data Sources", te: "డేటా వనరులు" },
   "nav.about": { en: "About", te: "ప్రాజెక్ట్ వివరాలు" },
   "nav.adminSync": { en: "Admin Sync Monitor", te: "అడ్మిన్ సింక్ మానిటర్" },
@@ -82,6 +83,21 @@ const TRANSLATIONS: Record<string, { en: string; te: string }> = {
   // Data Sources & About
   "src.title": { en: "Data Sources & Quality Transparency", te: "డేటా వనరులు & నాణ్యత" },
   "about.title": { en: "About the project", te: "ప్రాజెక్ట్ వివరాలు" },
+
+  // Nationwide Mandi Prices
+  "mandi.title": { en: "Nationwide Mandi Prices", te: "దేశవ్యాప్త మండి ధరలు" },
+  "mandi.subtitle": {
+    en: "Official AGMARKNET variety-wise daily market prices across India, state & all-India Top 5 rankings, 7/30/90-day daily charts, multi-mandi comparison, and transport-adjusted return estimates.",
+    te: "భారతదేశవ్యాప్తంగా అధికారిక ఆగ్మార్క్‌నెట్ మండి ధరలు, రాష్ట్ర & దేశ టాప్ 5 మార్కెట్లు, 7/30/90-రోజుల చార్టులు, మరియు రవాణా ఖర్చుతో కూడిన రాబడి అంచనా.",
+  },
+  "mandi.freshness": { en: "Data Freshness", te: "డేటా తాజాదనం" },
+  "mandi.filterTitle": { en: "Filter by Location, Crop & Variety", te: "ప్రాంతం, పంట & రకం ద్వారా వడపోత" },
+  "mandi.topState": { en: "Top 5 Markets in", te: "టాప్ 5 మార్కెట్లు:" },
+  "mandi.topIndia": { en: "Top 5 Markets Across India", te: "భారతదేశవ్యాప్తంగా టాప్ 5 మార్కెట్లు" },
+  "mandi.tableTitle": { en: "Current Mandi Price Table", te: "ప్రస్తుత మండి ధరల పట్టిక" },
+  "mandi.historyTitle": { en: "Historical Price Trends (Daily Observations)", te: "చారిత్రక ధరల ధోరణి (రోజువారీ)" },
+  "mandi.compareTitle": { en: "Compare Multiple Mandis (up to 5)", te: "బహుళ మండీల పోలిక (గరిష్టంగా 5)" },
+  "mandi.calcTitle": { en: "Transport-Adjusted Net Return Calculator", te: "రవాణా ఖర్చుతో నికర రాబడి లెక్కింపు" },
 };
 
 interface I18nCtx {

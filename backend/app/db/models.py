@@ -350,25 +350,80 @@ class YieldRecord(Base):
 class MarketPrice(Base):
     __tablename__ = "market_prices"
     __table_args__ = (
-        UniqueConstraint("state_name", "market_name", "commodity", "variety", "price_date", "source", name="uq_market_price"),
+        UniqueConstraint("state_name", "market_name", "commodity", "variety", "grade", "price_date", "source", name="uq_market_price"),
         Index("ix_market_prices_lookup", "state_name", "commodity", "price_date"),
+        Index("ix_market_prices_norm_date", "normalized_commodity", "arrival_date"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     state_name: Mapped[str] = mapped_column(String(100), nullable=False)
     district_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    village: Mapped[str | None] = mapped_column(String(160), nullable=True)
     market_name: Mapped[str] = mapped_column(String(160), nullable=False)
     commodity: Mapped[str] = mapped_column(String(120), nullable=False)
+    normalized_commodity: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
     variety: Mapped[str] = mapped_column(String(120), default="FAQ")
+    grade: Mapped[str] = mapped_column(String(60), default="FAQ")
     min_price_inr: Mapped[float | None] = mapped_column(Float, nullable=True)
     max_price_inr: Mapped[float | None] = mapped_column(Float, nullable=True)
     modal_price_inr: Mapped[float | None] = mapped_column(Float, nullable=True)
     unit: Mapped[str] = mapped_column(String(30), default="INR/quintal")
     price_date: Mapped[str] = mapped_column(String(20), nullable=False)
+    arrival_date: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
     source: Mapped[str] = mapped_column(String(160), nullable=False)
     geo_resolution: Mapped[str] = mapped_column(String(40), default="mandi")
     quality_status: Mapped[str] = mapped_column(String(30), default="DELAYED")
+    source_published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class MarketLocation(Base):
+    __tablename__ = "market_locations"
+    __table_args__ = (
+        UniqueConstraint("state", "district", "market", name="uq_market_location"),
+        Index("ix_market_locations_hierarchy", "state", "district", "city"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    state: Mapped[str] = mapped_column(String(100), nullable=False)
+    district: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    village: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    market: Mapped[str] = mapped_column(String(160), nullable=False)
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lon: Mapped[float | None] = mapped_column(Float, nullable=True)
+    source: Mapped[str] = mapped_column(String(120), default="AGMARKNET")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class MarketCommodity(Base):
+    __tablename__ = "market_commodities"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    commodity: Mapped[str] = mapped_column(String(120), unique=True, nullable=False, index=True)
+    normalized_name: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    aliases_json: Mapped[list] = mapped_column(JSON, default=list)
+    category: Mapped[str] = mapped_column(String(40), default="other")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class MarketSyncLog(Base):
+    __tablename__ = "market_sync_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    state_name: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    resource_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False)  # success | partial | failed | auth_required
+    records_fetched: Mapped[int] = mapped_column(Integer, default=0)
+    records_inserted: Mapped[int] = mapped_column(Integer, default=0)
+    records_updated: Mapped[int] = mapped_column(Integer, default=0)
+    duplicates_skipped: Mapped[int] = mapped_column(Integer, default=0)
+    latest_arrival_date: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    http_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 # ---------------------------------------------------------------------------

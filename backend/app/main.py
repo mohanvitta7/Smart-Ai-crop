@@ -26,6 +26,7 @@ from app.fertilizer import recommend_fertilizers
 from app.lgd_directory import LGDDirectoryError, list_subdistricts
 from app.location_search import LocationSearchError, search_locations
 from app.ml.predictor import CropPredictor, ModelNotReady
+from app.routers.market_prices import router as market_prices_router
 from app.routers.platform import router as platform_router
 from app.schemas import RecommendRequest, SoilInput
 from app.services.scheduler_service import start_scheduler, stop_scheduler
@@ -86,6 +87,7 @@ async def rate_limit_middleware(request: Request, call_next):
 
 
 app.include_router(platform_router)
+app.include_router(market_prices_router)
 
 predictor = CropPredictor()
 

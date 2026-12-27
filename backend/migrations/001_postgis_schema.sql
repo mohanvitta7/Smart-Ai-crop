@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS districts (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     UNIQUE (state_id, name)
 );
+ALTER TABLE districts ADD COLUMN IF NOT EXISTS geom geometry(Point, 4326);
 CREATE INDEX IF NOT EXISTS idx_districts_geom ON districts USING GIST (geom);
 
 CREATE TABLE IF NOT EXISTS mandals (
@@ -42,6 +43,7 @@ CREATE TABLE IF NOT EXISTS mandals (
     retrieved_at TIMESTAMPTZ DEFAULT NOW(),
     UNIQUE (district_id, lgd_code)
 );
+ALTER TABLE mandals ADD COLUMN IF NOT EXISTS geom geometry(Point, 4326);
 CREATE INDEX IF NOT EXISTS idx_mandals_geom ON mandals USING GIST (geom);
 
 CREATE TABLE IF NOT EXISTS villages (
@@ -61,6 +63,7 @@ CREATE TABLE IF NOT EXISTS villages (
     retrieved_at TIMESTAMPTZ DEFAULT NOW(),
     UNIQUE (district_id, name, lgd_code)
 );
+ALTER TABLE villages ADD COLUMN IF NOT EXISTS geom geometry(Point, 4326);
 CREATE INDEX IF NOT EXISTS idx_villages_geom ON villages USING GIST (geom);
 
 CREATE TABLE IF NOT EXISTS monitoring_stations (
@@ -80,6 +83,7 @@ CREATE TABLE IF NOT EXISTS monitoring_stations (
     last_seen_at TIMESTAMPTZ,
     UNIQUE (provider, station_code)
 );
+ALTER TABLE monitoring_stations ADD COLUMN IF NOT EXISTS geom geometry(Point, 4326);
 CREATE INDEX IF NOT EXISTS idx_stations_geom ON monitoring_stations USING GIST (geom);
 
 CREATE TABLE IF NOT EXISTS soil_observations (
@@ -120,6 +124,7 @@ CREATE TABLE IF NOT EXISTS soil_observations (
     retrieved_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     raw_metadata JSONB
 );
+ALTER TABLE soil_observations ADD COLUMN IF NOT EXISTS geom geometry(Point, 4326);
 CREATE INDEX IF NOT EXISTS idx_soil_obs_geom ON soil_observations USING GIST (geom);
 CREATE INDEX IF NOT EXISTS ix_soil_obs_location ON soil_observations (state_name, district_name, lat_round, lon_round);
 
@@ -157,6 +162,7 @@ CREATE TABLE IF NOT EXISTS weather_observations (
     observed_at VARCHAR(64),
     retrieved_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE weather_observations ADD COLUMN IF NOT EXISTS geom geometry(Point, 4326);
 CREATE INDEX IF NOT EXISTS idx_weather_obs_geom ON weather_observations USING GIST (geom);
 CREATE INDEX IF NOT EXISTS ix_weather_obs_loc_time ON weather_observations (lat_round, lon_round, observed_at);
 

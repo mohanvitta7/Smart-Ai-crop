@@ -73,6 +73,29 @@ def init_db() -> None:
         except Exception as exc:
             logger.warning("PostGIS extension activation skipped: %s", exc)
     Base.metadata.create_all(bind=engine)
+    _ensure_market_prices_columns()
+
+
+def _ensure_market_prices_columns() -> None:
+    """Safely add new nationwide mandi columns to existing market_prices tables without data loss."""
+    new_cols = [
+        ("city", "VARCHAR(120)"),
+        ("village", "VARCHAR(160)"),
+        ("normalized_commodity", "VARCHAR(100)"),
+        ("grade", "VARCHAR(60) DEFAULT 'FAQ'"),
+        ("arrival_date", "DATE"),
+        ("source_published_at", "TIMESTAMP"),
+    ]
+    with engine.begin() as conn:
+        if engine.dialect.name == "sqlite":
+            existing = {row[1] for row in conn.execute(text("PRAGMA table_info(market_prices)")).fetchall()}
+            for col, col_type in new_cols:
+                if col not in existing:
+                    conn.execute(text(f"ALTER TABLE market_prices ADD COLUMN {col} {col_type}"))
+        elif engine.dialect.name == "postgresql":
+            for col, col_type in new_cols:
+                pg_type = "TIMESTAMPTZ" if col == "source_published_at" else col_type
+                conn.execute(text(f"ALTER TABLE market_prices ADD COLUMN IF NOT EXISTS {col} {pg_type}"))
 
 
 def db_healthcheck() -> dict:

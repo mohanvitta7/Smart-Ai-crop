@@ -57,6 +57,11 @@ def data_gov_in_key() -> str | None:
     return os.getenv("DATA_GOV_IN_API_KEY", "").strip() or None
 
 
+def agmarknet_resource_id() -> str:
+    """Return the configured data.gov.in AGMARKNET resource ID."""
+    return os.getenv("AGMARKNET_RESOURCE_ID", "35985678-0d79-46b4-9ed6-6f13308a1d24").strip() or "35985678-0d79-46b4-9ed6-6f13308a1d24"
+
+
 def imd_api_token() -> str | None:
     """Return the IMD API bearer token if configured (requires IP whitelisting)."""
     return os.getenv("IMD_API_TOKEN", "").strip() or None

@@ -6,6 +6,7 @@ const Home = lazy(() => import("./pages/Home"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Planner = lazy(() => import("./pages/Planner"));
 const Market = lazy(() => import("./pages/Market"));
+const MandiPrices = lazy(() => import("./pages/MandiPrices"));
 const DataSources = lazy(() => import("./pages/DataSources"));
 const AdminMonitoring = lazy(() => import("./pages/AdminMonitoring"));
 const Recommend = lazy(() => import("./pages/Recommend"));
@@ -33,6 +34,7 @@ export default function App() {
           <Route path="/dashboard" element={<Suspense fallback={pageFallback}><Dashboard /></Suspense>} />
           <Route path="/planner" element={<Suspense fallback={pageFallback}><Planner /></Suspense>} />
           <Route path="/market" element={<Suspense fallback={pageFallback}><Market /></Suspense>} />
+          <Route path="/mandi-prices" element={<Suspense fallback={pageFallback}><MandiPrices /></Suspense>} />
           <Route path="/data-sources" element={<Suspense fallback={pageFallback}><DataSources /></Suspense>} />
           <Route path="/admin/sync" element={<Suspense fallback={pageFallback}><AdminMonitoring /></Suspense>} />
           <Route path="/recommend" element={<Suspense fallback={pageFallback}><Recommend /></Suspense>} />

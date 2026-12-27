@@ -197,6 +197,11 @@ def test_61_district_coverage_and_automatic_5am_sync_across_restart(monkeypatch)
             "probe_source",
             lambda sid, _db=None: {"source_id": sid, "status": "success", "http_status": 200},
         )
+        monkeypatch.setattr(
+            scheduler_service,
+            "_run_market_sync",
+            lambda _db: {"working": [], "failed": [], "new_records": 0, "duplicates_skipped": 0, "warnings": []},
+        )
         daily_job = db.scalar(select(SyncJobState).where(SyncJobState.job_id == "daily_full_sync_5am_ist"))
         assert daily_job is not None
         daily_job.next_run_at = datetime.now(timezone.utc) - timedelta(seconds=5)

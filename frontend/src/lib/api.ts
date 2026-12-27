@@ -176,3 +176,77 @@ export const apiV2 = {
       headers: { "X-Admin-Key": adminKey },
     }),
 };
+
+export const mandiApi = {
+  states: () => request<{ states: { code: number; name: string; type: string; price_record_count: number }[] }>("/api/market-prices/states"),
+  districts: (state: string) =>
+    request<{ state: string; districts: { code: number | null; name: string; price_record_count: number }[] }>(
+      `/api/market-prices/districts?${new URLSearchParams({ state })}`,
+    ),
+  cities: (state?: string, district?: string) => {
+    const q = new URLSearchParams();
+    if (state) q.set("state", state);
+    if (district) q.set("district", district);
+    return request<{ cities: string[] }>(`/api/market-prices/cities?${q}`);
+  },
+  markets: (state?: string, district?: string, city?: string) => {
+    const q = new URLSearchParams();
+    if (state) q.set("state", state);
+    if (district) q.set("district", district);
+    if (city) q.set("city", city);
+    return request<{ markets: { market: string; district: string | null; state: string; city: string | null }[] }>(
+      `/api/market-prices/markets?${q}`,
+    );
+  },
+  commodities: (search?: string) => {
+    const q = new URLSearchParams();
+    if (search) q.set("search", search);
+    return request<{
+      count: number;
+      commodities: {
+        commodity: string;
+        normalized_name: string;
+        aliases: string[];
+        category: string;
+        varieties: string[];
+        grades: string[];
+        record_count: number;
+      }[];
+    }>(`/api/market-prices/commodities?${q}`);
+  },
+  prices: (params: Record<string, string | number | undefined>) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== "") q.set(k, String(v));
+    }
+    return request<Record<string, any>>(`/api/market-prices?${q}`);
+  },
+  topState: (state: string, commodity?: string, variety?: string, grade?: string) => {
+    const q = new URLSearchParams({ state });
+    if (commodity) q.set("commodity", commodity);
+    if (variety) q.set("variety", variety);
+    if (grade) q.set("grade", grade);
+    return request<Record<string, any>>(`/api/market-prices/top-state?${q}`);
+  },
+  topIndia: (commodity?: string, variety?: string, grade?: string) => {
+    const q = new URLSearchParams();
+    if (commodity) q.set("commodity", commodity);
+    if (variety) q.set("variety", variety);
+    if (grade) q.set("grade", grade);
+    return request<Record<string, any>>(`/api/market-prices/top-india?${q}`);
+  },
+  history: (params: Record<string, string | number | undefined>) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== "") q.set(k, String(v));
+    }
+    return request<Record<string, any>>(`/api/market-prices/history?${q}`);
+  },
+  compare: (markets: string[], commodity?: string, variety?: string, days = 30) => {
+    const q = new URLSearchParams({ markets: markets.join(","), days: String(days) });
+    if (commodity) q.set("commodity", commodity);
+    if (variety) q.set("variety", variety);
+    return request<Record<string, any>>(`/api/market-prices/compare?${q}`);
+  },
+  syncStatus: () => request<Record<string, any>>("/api/market-prices/sync-status"),
+};

@@ -6,6 +6,8 @@ on:
     - cron: "*/15 * * * *"
     # Every 3 hours: 7-day forecast & ET0
     - cron: "0 */3 * * *"
+    # Every 3 hours (06:00, 09:00, 12:00, 15:00, 18:00 IST): AGMARKNET nationwide mandi prices
+    - cron: "30 0,3,6,9,12 * * *"
     # Daily at 05:00 AM IST (23:30 UTC): full synchronisation + audit report
     - cron: "30 23 * * *"
     # Weekly (Sunday 00:00 UTC): soil classifications
@@ -42,6 +44,7 @@ jobs:
             case "${{ github.event.schedule }}" in
               "*/15 * * * *") echo "jobs=weather_current" >> "$GITHUB_OUTPUT" ;;
               "0 */3 * * *") echo "jobs=weather_forecast" >> "$GITHUB_OUTPUT" ;;
+              "30 0,3,6,9,12 * * *") echo "jobs=market_prices" >> "$GITHUB_OUTPUT" ;;
               "30 23 * * *") echo "jobs=daily_full_sync_5am_ist" >> "$GITHUB_OUTPUT" ;;
               "0 0 * * 0") echo "jobs=soil_classifications" >> "$GITHUB_OUTPUT" ;;
               "0 1 1 * *") echo "jobs=historical_climate crop_calendars" >> "$GITHUB_OUTPUT" ;;

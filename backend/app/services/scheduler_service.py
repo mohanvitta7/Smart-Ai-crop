@@ -283,25 +283,23 @@ def _run_weather_targets(db: Session, targets: list[tuple[str, str, float, float
 
 
 def _run_market_sync(db: Session) -> dict:
-    working: list[str] = []
-    failed: list[str] = []
-    warnings: list[str] = []
-    new_records = 0
-
-    for st in ("Andhra Pradesh", "Telangana"):
-        res = market_service.fetch_and_cache_mandi_prices(db, st, limit=25)
-        if res.get("api_status") == "live_synced":
-            if "Agmarknet (data.gov.in)" not in working:
-                working.append("Agmarknet (data.gov.in)")
-            new_records += int(res.get("ingested_now") or 0)
-        elif res.get("api_status") == "auth_required":
-            if "Agmarknet (DATA_GOV_IN_API_KEY missing)" not in failed:
-                failed.append("Agmarknet (DATA_GOV_IN_API_KEY missing)")
-            if res.get("note") and res["note"] not in warnings:
-                warnings.append(res["note"])
-        else:
-            failed.append(f"Agmarknet ({st})")
-    return {"working": working, "failed": failed, "new_records": new_records, "duplicates_skipped": 0, "warnings": warnings}
+    from app.services import mandi_service
+    res = mandi_service.sync_agmarknet_prices(db, state=None, page_size=500, max_pages=3)
+    if res.get("status") in ("success", "partial"):
+        return {
+            "working": ["AGMARKNET (data.gov.in)"],
+            "failed": [res["error_message"]] if res.get("error_message") else [],
+            "new_records": int(res.get("records_inserted") or 0),
+            "duplicates_skipped": int(res.get("duplicates_skipped") or 0),
+            "warnings": [],
+        }
+    return {
+        "working": [],
+        "failed": [f"AGMARKNET ({res.get('status')})"],
+        "new_records": 0,
+        "duplicates_skipped": 0,
+        "warnings": [res["message"]] if res.get("message") else [],
+    }
 
 
 def _run_soil_classifications_sync(db: Session) -> dict:

@@ -8,6 +8,7 @@ const LINKS = [
   { to: "/planner", key: "nav.planner" },
   { to: "/recommend", key: "nav.recommend" },
   { to: "/market", key: "nav.market" },
+  { to: "/mandi-prices", key: "nav.mandi" },
   { to: "/data-sources", key: "nav.sources" },
   { to: "/about", key: "nav.about" },
 ];
