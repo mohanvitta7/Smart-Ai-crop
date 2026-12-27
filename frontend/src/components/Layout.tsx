@@ -17,12 +17,12 @@ const LINKS = [
 
 function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2.5" aria-label="SMART CROP home">
-      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+    <Link to="/" className="flex items-center gap-2" aria-label="SMART CROP home">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" className="hidden sm:block shrink-0">
         <circle cx="16" cy="16" r="16" fill="#14412A" />
         <path d="M16 25V13M16 17c-4 0-6-2-6-6 4 0 6 2 6 6Zm0 2c4 0 6-2 6-6-4 0-6 2-6 6Z" stroke="#C9E6D0" strokeWidth="1.8" fill="none" strokeLinecap="round" />
       </svg>
-      <span className="font-display text-sm sm:text-lg font-bold tracking-wide text-forest-900 whitespace-nowrap">SMART CROP</span>
+      <span className="font-display text-xs sm:text-lg font-bold tracking-wide text-forest-900 whitespace-nowrap">SMART CROP</span>
     </Link>
   );
 }
