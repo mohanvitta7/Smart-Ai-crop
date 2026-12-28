@@ -7,7 +7,6 @@ import { MarketFreshness } from "./MarketFreshness";
 import { MarketFilters } from "./MarketFilters";
 import { CurrentPriceTable } from "./CurrentPriceTable";
 import { IndiaTopMarkets, StateTopMarkets } from "./TopMarketsTables";
-import { PriceHistoryChart } from "./PriceHistoryChart";
 import { MarketComparison } from "./MarketComparison";
 import { TransportProfitCalculator } from "./TransportProfitCalculator";
 import type { CommodityOption } from "./CropSelector";
@@ -36,14 +35,13 @@ export function MarketDashboard() {
   const [endDate, setEndDate] = useState("");
   const [sortBy, setSortBy] = useState("date_desc");
   const [page, setPage] = useState(1);
-  const [days, setDays] = useState<7 | 30 | 90>(30);
+  const [days] = useState<7 | 30 | 90>(30);
   const [selectedMandi, setSelectedMandi] = useState<Record<string, any> | null>(null);
 
   const [sync, setSync] = useState<Record<string, any> | null>(null);
   const [prices, setPrices] = useState<Record<string, any> | null>(null);
   const [topState, setTopState] = useState<Record<string, any> | null>(null);
   const [topIndia, setTopIndia] = useState<Record<string, any> | null>(null);
-  const [history, setHistory] = useState<Record<string, any> | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -101,17 +99,15 @@ export function MarketDashboard() {
       }),
       state ? mandiApi.topState(state, commodity || undefined, variety || undefined, grade || undefined) : Promise.resolve(null),
       mandiApi.topIndia(commodity || undefined, variety || undefined, grade || undefined),
-      mandiApi.history({ ...baseFilters, days }),
     ])
-      .then(([p, ts, ti, h]) => {
+      .then(([p, ts, ti]) => {
         setPrices(p);
         setTopState(ts);
         setTopIndia(ti);
-        setHistory(h);
       })
       .catch((e: Error) => setErr(e.message))
       .finally(() => setLoading(false));
-  }, [state, district, city, market, commodity, variety, grade, dateRange, startDate, endDate, sortBy, page, days]);
+  }, [state, district, city, market, commodity, variety, grade, dateRange, startDate, endDate, sortBy, page]);
 
   const reset = () => {
     setState(""); setDistrict(""); setCity(""); setMarket("");
@@ -225,7 +221,7 @@ export function MarketDashboard() {
             <strong>Modal Price:</strong> ₹{selectedMandi.modal_price_inr}/qtl · <strong>Min–Max:</strong> ₹{selectedMandi.min_price_inr ?? "—"}–₹{selectedMandi.max_price_inr ?? "—"}/qtl · <strong>Reported:</strong> {selectedMandi.arrival_date}
           </p>
           <button type="button" onClick={() => { setMarket(selectedMandi.market); setPage(1); }} className="btn-primary !py-1.5 text-xs">
-            Filter Historical Chart &amp; Table to {selectedMandi.market}
+            Filter Table to {selectedMandi.market}
           </button>
         </section>
       )}
@@ -235,17 +231,6 @@ export function MarketDashboard() {
         </Notice>
       )}
       <CurrentPriceTable data={prices} loading={loading} page={page} onPageChange={setPage} />
-      <PriceHistoryChart
-        history={history}
-        days={days}
-        onDaysChange={setDays}
-        state={state}
-        district={district}
-        commodity={commodity}
-        market={market}
-        availableMarkets={markets.map((m) => m.market)}
-        onMarketChange={(m) => { setMarket(m); setPage(1); }}
-      />
       <MarketComparison availableMarkets={markets} commodity={commodity} variety={variety} days={days} />
       <TransportProfitCalculator defaultModalPrice={firstModal} />
     </div>
