@@ -869,30 +869,59 @@ def get_price_history(
     variety: str | None = None,
     grade: str | None = None,
 ) -> dict:
-    """Return daily historical observations without artificial hourly points or interpolation."""
-    q = _apply_filters(select(MarketPrice), state=state, district=district, city=city, market=market, commodity=commodity, variety=variety, grade=grade)
-    if markets:
-        q = q.where(MarketPrice.market_name.in_(markets))
+    """Return daily historical observations without artificial points or interpolation.
 
-    latest_arr = db.scalar(select(func.max(MarketPrice.arrival_date)))
-    anchor = latest_arr or datetime.now(IST).date()
+    Strictly scoped to the provided state/district/market/commodity filters; never substitutes
+    other districts or national averages when district data is missing.
+    """
+    base_q = _apply_filters(
+        select(MarketPrice),
+        state=state,
+        district=district,
+        city=city,
+        market=market,
+        commodity=commodity,
+        variety=variety,
+        grade=grade,
+    )
+    if markets:
+        base_q = base_q.where(MarketPrice.market_name.in_(markets))
+
+    scoped_latest = db.scalar(select(func.max(base_q.subquery().c.arrival_date)))
+    global_latest = db.scalar(select(func.max(MarketPrice.arrival_date)))
+    anchor = scoped_latest or global_latest or datetime.now(IST).date()
     start_d = anchor - timedelta(days=days - 1)
-    q = q.where(MarketPrice.arrival_date >= start_d).order_by(asc(MarketPrice.arrival_date), asc(MarketPrice.market_name))
-    rows = db.scalars(q).all()
+    q = base_q.where(MarketPrice.arrival_date >= start_d).order_by(asc(MarketPrice.arrival_date), asc(MarketPrice.market_name))
+    raw_rows = db.scalars(q).all()
+
+    # Validate & deduplicate by (price_date, market_name, commodity, variety, grade)
+    deduped: dict[tuple, MarketPrice] = {}
+    for r in raw_rows:
+        if not _is_valid_price_row(r):
+            continue
+        k = (r.price_date, r.market_name, r.commodity, r.variety, r.grade)
+        if k not in deduped:
+            deduped[k] = r
+    rows = list(deduped.values())
 
     # Aggregate daily points cleanly (preserving daily granularity, never interpolating missing days)
     by_date: dict[str, list[MarketPrice]] = {}
     by_market: dict[str, list[dict]] = {}
     for r in rows:
-        if r.modal_price_inr is not None and r.modal_price_inr <= 0:
-            continue
         by_date.setdefault(r.price_date, []).append(r)
         by_market.setdefault(r.market_name, []).append({
             "date": r.price_date,
             "min_price": r.min_price_inr if (r.min_price_inr is not None and r.min_price_inr > 0) else None,
             "max_price": r.max_price_inr if (r.max_price_inr is not None and r.max_price_inr > 0) else None,
-            "modal_price": r.modal_price_inr if (r.modal_price_inr is not None and r.modal_price_inr > 0) else None,
+            "modal_price": r.modal_price_inr,
         })
+
+    def _median(vals: list[float]) -> float:
+        s = sorted(vals)
+        mid = len(s) // 2
+        if len(s) % 2 == 1:
+            return round(s[mid], 2)
+        return round((s[mid - 1] + s[mid]) / 2.0, 2)
 
     series = []
     for d_str in sorted(by_date.keys()):
@@ -900,11 +929,14 @@ def get_price_history(
         mins = [x.min_price_inr for x in grp if x.min_price_inr is not None and x.min_price_inr > 0]
         maxs = [x.max_price_inr for x in grp if x.max_price_inr is not None and x.max_price_inr > 0]
         mods = [x.modal_price_inr for x in grp if x.modal_price_inr is not None]
+        mkts_today = sorted({x.market_name for x in grp if x.market_name})
         point: dict = {
             "date": d_str,
             "min_price": round(min(mins), 2) if mins else None,
             "max_price": round(max(maxs), 2) if maxs else None,
-            "modal_price": round(sum(mods) / len(mods), 2) if mods else None,
+            "modal_price": _median(mods) if mods else None,
+            "market_names": mkts_today,
+            "arrival_quantity": None,
             "observation_count": len(grp),
         }
         for x in grp:
@@ -912,19 +944,53 @@ def get_price_history(
                 point[x.market_name] = x.modal_price_inr
         series.append(point)
 
-    modals = [pt["modal_price"] for pt in series if pt["modal_price"] is not None]
-    pct_change = None
-    if len(modals) >= 2 and modals[0] > 0:
-        pct_change = round(((modals[-1] - modals[0]) / modals[0]) * 100.0, 2)
+    valid_pts = [pt for pt in series if pt["modal_price"] is not None]
+    latest_pt = valid_pts[-1] if valid_pts else None
+    prev_pt = valid_pts[-2] if len(valid_pts) >= 2 else None
+    highest_pt = max(valid_pts, key=lambda p: p["modal_price"]) if valid_pts else None
+    lowest_pt = min(valid_pts, key=lambda p: p["modal_price"]) if valid_pts else None
 
+    change_inr = None
+    pct_change = None
+    if latest_pt and prev_pt and prev_pt["modal_price"] > 0:
+        change_inr = round(latest_pt["modal_price"] - prev_pt["modal_price"], 2)
+        pct_change = round((change_inr / prev_pt["modal_price"]) * 100.0, 2)
+
+    agg_method = (
+        f"Single mandi observation ({market})"
+        if market
+        else "Median of deduplicated daily mandi modal prices across district markets"
+    )
     missing_days = max(0, days - len(series))
     return {
         "days": days,
+        "scope": {
+            "state": state,
+            "district": district,
+            "market": market,
+            "commodity": commodity,
+        },
         "window_start": start_d.isoformat(),
         "window_end": anchor.isoformat(),
         "observed_days": len(series),
         "missing_days": missing_days,
+        "price_change_inr": change_inr,
         "price_change_pct": pct_change,
+        "aggregation_method": agg_method,
+        "arrival_quantity_note": "Arrival tonnage is not published in this AGMARKNET API resource.",
+        "summary": {
+            "latest_modal_price": latest_pt["modal_price"] if latest_pt else None,
+            "latest_date": latest_pt["date"] if latest_pt else None,
+            "previous_modal_price": prev_pt["modal_price"] if prev_pt else None,
+            "previous_date": prev_pt["date"] if prev_pt else None,
+            "price_change_inr": change_inr,
+            "price_change_pct": pct_change,
+            "highest_modal_price": highest_pt["modal_price"] if highest_pt else None,
+            "highest_date": highest_pt["date"] if highest_pt else None,
+            "lowest_modal_price": lowest_pt["modal_price"] if lowest_pt else None,
+            "lowest_date": lowest_pt["date"] if lowest_pt else None,
+            "reporting_days": len(series),
+        },
         "granularity": "daily_observations_only",
         "interpolation_applied": False,
         "series": series,

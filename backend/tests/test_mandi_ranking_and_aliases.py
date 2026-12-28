@@ -56,3 +56,36 @@ def test_date_range_filters_and_state_ranking():
     assert ts.status_code == 200
     for m in ts.json()["markets"]:
         assert m["state"] == "Andhra Pradesh"
+
+
+def test_district_history_five_combinations_and_windows():
+    combos = [
+        ("Andhra Pradesh", "Kurnool", "Chilli"),
+        ("Andhra Pradesh", "Kurnool", "Tomato"),
+        ("Andhra Pradesh", "East Godavari", "Paddy"),
+        ("Telangana", "Khammam", "Chilli"),
+        ("Telangana", "Nalgonda", "Paddy"),
+    ]
+    for state, district, commodity in combos:
+        for d in (7, 30, 90):
+            r = client.get(
+                "/api/market-prices/history",
+                params={"state": state, "district": district, "commodity": commodity, "days": d},
+            )
+            assert r.status_code == 200
+            body = r.json()
+            assert body["days"] == d
+            assert body["interpolation_applied"] is False
+            assert body["scope"]["state"] == state
+            assert body["scope"]["district"] == district
+            assert "summary" in body
+            assert "aggregation_method" in body
+            if body["markets_included"]:
+                # Test filtering to a single mandi within the district
+                m0 = body["markets_included"][0]
+                rm = client.get(
+                    "/api/market-prices/history",
+                    params={"state": state, "district": district, "commodity": commodity, "market": m0, "days": d},
+                )
+                assert rm.status_code == 200
+                assert m0 in rm.json()["aggregation_method"]

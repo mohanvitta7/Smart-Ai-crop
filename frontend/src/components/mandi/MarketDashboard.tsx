@@ -231,7 +231,17 @@ export function MarketDashboard() {
         </Notice>
       )}
       <CurrentPriceTable data={prices} loading={loading} page={page} onPageChange={setPage} />
-      <PriceHistoryChart history={history} days={days} onDaysChange={setDays} />
+      <PriceHistoryChart
+        history={history}
+        days={days}
+        onDaysChange={setDays}
+        state={state}
+        district={district}
+        commodity={commodity}
+        market={market}
+        availableMarkets={markets.map((m) => m.market)}
+        onMarketChange={(m) => { setMarket(m); setPage(1); }}
+      />
       <MarketComparison availableMarkets={markets} commodity={commodity} variety={variety} days={days} />
       <TransportProfitCalculator defaultModalPrice={firstModal} />
     </div>

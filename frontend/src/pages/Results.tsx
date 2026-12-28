@@ -177,7 +177,7 @@ export default function Results() {
                                 to={`/mandi-prices?commodity=${encodeURIComponent(x.display_name ?? cropTitle(x.crop))}${r.location.state ? `&state=${encodeURIComponent(r.location.state)}` : ""}${r.location.district ? `&district=${encodeURIComponent(r.location.district)}` : ""}`}
                                 className="btn-ghost !px-2.5 !py-1 text-xs shrink-0"
                               >
-                                View Mandi Prices
+                                View Market Prices
                               </Link>
                             </div>
                           )}
