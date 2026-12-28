@@ -29,7 +29,8 @@ SOURCES_CATALOG: list[dict] = [
         ],
         "geo_resolution": "~11 km model grid (point coordinates)",
         "update_frequency": "Hourly / 15-min model updates",
-        "limitations": "Model-based gridded data, not a physical ground weather station or AP DES sensor probe.",
+        "used_for": "Used for live temperature, humidity, precipitation (rainfall), wind, 7-day weather forecasts, and estimated root-zone soil moisture.",
+        "limitations": "Model-based gridded data, not a physical ground weather station.",
     },
     {
         "id": "open-meteo-archive",
@@ -41,6 +42,7 @@ SOURCES_CATALOG: list[dict] = [
         "parameters": ["daily_temp_mean", "precipitation_sum", "relative_humidity_mean"],
         "geo_resolution": "~11–25 km ERA5 reanalysis grid",
         "update_frequency": "Daily with ~5-day lag",
+        "used_for": "Used as a historical weather archive reference for past temperature and rainfall patterns (not live weather).",
         "limitations": "Reanalysis historical climate archive; suitable for seasonal normals, not live alerts.",
     },
     {
@@ -53,7 +55,8 @@ SOURCES_CATALOG: list[dict] = [
         "parameters": ["T2M", "T2M_MAX", "T2M_MIN", "RH2M", "PRECTOTCORR"],
         "geo_resolution": "~0.5° × 0.625° global agroclimate grid",
         "update_frequency": "Monthly historical archive (2019–2024 climatology used)",
-        "limitations": "Used for 4-month seasonal planning baselines instead of unreliable 4-month weather forecasts.",
+        "used_for": "Used for stored monthly historical climate averages (Jan–Dec temperature, humidity, and rainfall baselines).",
+        "limitations": "Stored DB climate normals used for seasonal baselines instead of unreliable long-range weather forecasts.",
     },
     {
         "id": "isric-soilgrids",
@@ -65,6 +68,7 @@ SOURCES_CATALOG: list[dict] = [
         "parameters": ["phh2o", "soc", "nitrogen", "clay", "sand", "silt", "cec"],
         "geo_resolution": "250 m global gridded digital soil map",
         "update_frequency": "Static global product (v2.0)",
+        "used_for": "Used for estimated baseline soil pH, organic carbon, nitrogen, and soil texture when laboratory soil tests are not entered.",
         "limitations": "Global ML soil map — NOT a Soil Health Card lab test. Urban centers return null. Does NOT supply P or K.",
     },
     {
@@ -77,6 +81,7 @@ SOURCES_CATALOG: list[dict] = [
         "parameters": ["states", "districts", "mandals_subdistricts"],
         "geo_resolution": "Official administrative codes (28 AP + 33 TS districts, live mandals)",
         "update_frequency": "Snapshot bundled (2026-12-23) + on-demand 24h cached mandals",
+        "used_for": "Used for official Indian State, District, and Mandal/Taluk hierarchy and administrative boundary codes.",
         "limitations": "Bulk village directory export on portal is behind a human verification download flow; villages support official CSV import + Open-Meteo geocoding without bypassing checks.",
     },
     {
@@ -89,6 +94,7 @@ SOURCES_CATALOG: list[dict] = [
         "parameters": ["temp", "humidity", "wind_speed", "clouds", "weather_description"],
         "geo_resolution": "Station/model fused point query",
         "update_frequency": "Every 10–15 minutes",
+        "used_for": "Used as an optional live weather provider for current temperature, humidity, wind, and precipitation conditions.",
         "limitations": "Requires OPENWEATHER_API_KEY in environment. Provides current conditions; 7-day forecast uses Open-Meteo.",
     },
     {
@@ -101,19 +107,8 @@ SOURCES_CATALOG: list[dict] = [
         "parameters": ["state", "district", "market", "commodity", "variety", "grade", "min_price", "max_price", "modal_price", "arrival_date"],
         "geo_resolution": "Registered Mandi / APMC market level (Nationwide)",
         "update_frequency": "Daily observations, polled every 3 hours (06:00–18:00 IST)",
-        "limitations": "Publishes daily market arrival observations (not intraday live ticks). Requires DATA_GOV_IN_API_KEY in backend/.env. CSV import of official mandi bulletins is also supported.",
-    },
-    {
-        "id": "ap-des-soil",
-        "name": "AP DES Real-Time Soil Moisture",
-        "category": "soil_moisture",
-        "url": "https://www.desweather.ap.gov.in/Realtime/Soil.jsp",
-        "access_status": "UNAVAILABLE",
-        "auth_required": False,
-        "parameters": ["soil_moisture_30cm", "soil_moisture_60cm", "soil_moisture_100cm"],
-        "geo_resolution": "District / Mandal monitoring station",
-        "update_frequency": "Unknown (dashboard only)",
-        "limitations": "No documented public JSON API; server fails TLS verification (self-signed certificate). TLS verification is NOT disabled. Open-Meteo gridded soil moisture is used as clearly labeled ESTIMATED alternative.",
+        "used_for": "Used for daily mandi market prices (min, max, modal INR/quintal), market rankings, price trends, and profit calculations.",
+        "limitations": "Publishes daily market arrival observations (not intraday live ticks). Requires DATA_GOV_IN_API_KEY in backend/.env.",
     },
     {
         "id": "nrsc-bhuvan",
@@ -125,6 +120,7 @@ SOURCES_CATALOG: list[dict] = [
         "parameters": ["soil_maps", "lulc", "ndvi_vegetation_products"],
         "geo_resolution": "Satellite / WMS raster layers",
         "update_frequency": "Seasonal / annual",
+        "used_for": "Used for satellite land-use, soil thematic map layers, and vegetation/GIS reference overlays.",
         "limitations": "WMS endpoint responds intermittently (HTTP 200 on retry, timed out on earlier probe). Kept catalogued for GIS/WMS overlay integration.",
     },
     {
@@ -137,6 +133,7 @@ SOURCES_CATALOG: list[dict] = [
         "parameters": ["air_temperature", "relative_humidity", "wind_speed", "cloud_area_fraction", "air_pressure_at_sea_level"],
         "geo_resolution": "Global meteorological forecast grid (~9 km)",
         "update_frequency": "Hourly model updates (automatic 429 fallback for Open-Meteo)",
+        "used_for": "Used as an automatic live weather fallback (temperature, humidity, wind) whenever Open-Meteo rate limits occur.",
         "limitations": "Requires descriptive User-Agent header (no API key). Compact endpoint does not include multi-depth soil moisture.",
     },
 ]

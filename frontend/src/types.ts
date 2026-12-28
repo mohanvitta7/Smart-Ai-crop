@@ -151,6 +151,7 @@ export interface DataSourceEntry {
   parameters: string[];
   geo_resolution: string;
   update_frequency: string;
+  used_for?: string;
   limitations: string;
   last_ingestion: null | {
     status: string;

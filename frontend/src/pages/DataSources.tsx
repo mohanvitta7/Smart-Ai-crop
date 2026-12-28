@@ -102,6 +102,11 @@ export default function DataSources() {
                   </div>
                   <QualityBadge status={s.access_status} />
                 </div>
+                {s.used_for && (
+                  <p className="rounded-lg bg-leaf-100/70 px-3 py-2 text-xs text-forest-900">
+                    <strong>Used for:</strong> {s.used_for}
+                  </p>
+                )}
                 <p className="text-xs text-forest-950/80">{s.limitations}</p>
                 <p className="text-xs text-forest-950/65">
                   <strong>Resolution:</strong> {s.geo_resolution} · <strong>Endpoint:</strong> <span className="break-all">{s.url}</span>
