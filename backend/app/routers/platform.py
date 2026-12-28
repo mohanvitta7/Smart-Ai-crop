@@ -709,6 +709,37 @@ def dashboard_summary(body: DashboardSummaryIn, db: Session = Depends(get_db)):
         "next_daily_5am_ist": sync_info.get("next_daily_5am_ist"),
     }
 
+    from app.db.models import YieldRecord
+
+    dist_yields = db.scalars(
+        select(YieldRecord).where(
+            YieldRecord.state_name.ilike(body.state),
+            YieldRecord.district_name.ilike(body.district),
+        )
+    ).all()
+    yield_scope = "district" if dist_yields else "state"
+    if not dist_yields:
+        dist_yields = db.scalars(
+            select(YieldRecord).where(YieldRecord.state_name.ilike(body.state)).limit(8)
+        ).all()
+
+    district_agriculture = {
+        "agro_climatic_zone": dist.get("agro_climatic_zone") if dist else None,
+        "major_soil_type": dist.get("major_soil_type") if dist else None,
+        "scope": yield_scope,
+        "major_crops": [
+            {
+                "crop_slug": y.crop_slug,
+                "season": y.season,
+                "year": y.year,
+                "yield_qtl_per_acre": y.yield_qtl_per_acre,
+                "area_ha": y.area_ha,
+                "source": y.source,
+            }
+            for y in dist_yields
+        ],
+    }
+
     return {
         "location": {
             "state": body.state,
@@ -728,6 +759,8 @@ def dashboard_summary(body: DashboardSummaryIn, db: Session = Depends(get_db)):
         "weather": live_weather,
         "weather_alerts": weather_service.compute_weather_alerts(live_weather),
         "seasonal_climate": seasonal,
+        "climate_profile": climate,
+        "district_agriculture": district_agriculture,
         "recommendations": hybrid,
         "fertilizer": fertilizer,
         "irrigation": irrigation,

@@ -94,3 +94,54 @@ def test_recommend_rejects_invalid_field_conditions():
     assert r2.status_code == 422
     r3 = client.post("/api/recommend", json={**base, "growing_season": "Monsoon 2027"})
     assert r3.status_code == 422
+
+
+def test_kurnool_commercial_intelligence_and_water_scarcity():
+    base = {
+        "N": 75,
+        "P": 45,
+        "K": 40,
+        "ph": 6.8,
+        "temperature": 28.0,
+        "humidity": 68.0,
+        "rainfall": 120.0,
+        "state": "Andhra Pradesh",
+        "district": "Kurnool",
+        "soil_type": "Black Soil",
+        "water_sources": ["Borewell"],
+        "growing_season": "Kharif (June – October)",
+    }
+    res_assured = client.post("/api/recommend", json={**base, "water_availability": "Year-round assured"})
+    assert res_assured.status_code == 200
+    body_a = res_assured.json()
+    assert "categories" in body_a
+    assert len(body_a["categories"]["locally_established"]) >= 1
+    assert "not_recommended_popular" in body_a
+    assert "climate_context" in body_a
+
+    # Borewell with seasonal water shortage must NOT assume unlimited water
+    res_scarce = client.post(
+        "/api/recommend",
+        json={
+            **base,
+            "water_availability": "Scarce / Uncertain",
+            "irrigation_frequency": "Life-saving / Limited",
+            "seasonal_water_shortage": True,
+        },
+    )
+    assert res_scarce.status_code == 200
+    body_s = res_scarce.json()
+    not_rec_names = {x["crop"] for x in body_s["not_recommended_popular"]}
+    assert any("Rice" in name for name in not_rec_names)
+    assert any("Muskmelon" in name for name in not_rec_names)
+
+    # Dashboard summary for Kurnool returns district_agriculture and DB-only climate_profile
+    dash = client.post(
+        "/api/v2/dashboard/summary",
+        json={"state": "Andhra Pradesh", "district": "Kurnool", "season": "Kharif", "include_live_external": False},
+    )
+    assert dash.status_code == 200
+    djson = dash.json()
+    assert len(djson["district_agriculture"]["major_crops"]) >= 5
+    kurnool_crops = {c["crop_slug"] for c in djson["district_agriculture"]["major_crops"]}
+    assert {"onion", "chickpea", "groundnut", "cotton"}.issubset(kurnool_crops)

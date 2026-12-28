@@ -481,6 +481,80 @@ export default function Dashboard() {
                 </Link>
               </div>
             </section>
+
+            {/* 13. Monthly Climate Profile (Jan-Dec) & District Agricultural Profile */}
+            <section className="grid gap-6 lg:grid-cols-2">
+              <div className="card space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-bold text-forest-900">Monthly Climate Profile (Jan–Dec)</h2>
+                  <QualityBadge status={data.climate_profile?.available ? "HISTORICAL" : "UNAVAILABLE"} />
+                </div>
+                {data.climate_profile?.available && data.climate_profile.months.length > 0 ? (
+                  <>
+                    <p className="text-xs text-forest-950/70">
+                      {data.climate_profile.source} · {data.climate_profile.period} · {data.climate_profile.geo_resolution}
+                    </p>
+                    <div className="h-52">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={data.climate_profile.months.map((m) => ({
+                          m: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m.month - 1] ?? String(m.month),
+                          rain: m.precip_mm_month ?? 0,
+                          temp: m.t2m_c ?? 0,
+                        }))}>
+                          <XAxis dataKey="m" tick={{ fontSize: 11 }} />
+                          <YAxis tick={{ fontSize: 11 }} />
+                          <Tooltip />
+                          <Bar dataKey="rain" name="Monthly Rainfall (mm)" fill="#2E8556" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-sm text-forest-950/70">
+                    {data.climate_profile?.message ?? "Historical climate data is currently unavailable for this location."}
+                  </p>
+                )}
+              </div>
+
+              <div className="card space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-bold text-forest-900">District Agricultural Profile ({district})</h2>
+                  <QualityBadge status={data.district_agriculture?.major_crops?.length ? "HISTORICAL" : "UNAVAILABLE"} />
+                </div>
+                {data.district_agriculture?.agro_climatic_zone && (
+                  <p className="text-xs text-forest-950/75">
+                    <strong>Agro-climatic zone:</strong> {data.district_agriculture.agro_climatic_zone}
+                    {data.district_agriculture.major_soil_type ? ` · Major soils: ${data.district_agriculture.major_soil_type}` : ""}
+                  </p>
+                )}
+                {data.district_agriculture?.major_crops && data.district_agriculture.major_crops.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-cream-200 text-forest-950/60">
+                          <th className="py-1.5">Crop</th><th>Season</th><th>Year</th><th>Benchmark Yield</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.district_agriculture.major_crops.map((mc, i) => (
+                          <tr key={`${mc.crop_slug}-${mc.season}-${i}`} className="border-t border-cream-200">
+                            <td className="py-1.5 font-semibold capitalize">{mc.crop_slug}</td>
+                            <td>{mc.season}</td>
+                            <td>{mc.year}</td>
+                            <td>{mc.yield_qtl_per_acre} qtl/ac</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <p className="mt-2 text-[11px] text-forest-950/60">
+                      Scope: {data.district_agriculture.scope}-level benchmarks ({data.district_agriculture.major_crops[0].source}).
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-forest-950/70">No district crop benchmark records stored yet for {district}.</p>
+                )}
+              </div>
+            </section>
           </>
         )}
       </div>

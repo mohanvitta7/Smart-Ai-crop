@@ -532,116 +532,86 @@ def fetch_historical_climate_normals(
     start_year: int = 2019,
     end_year: int = 2024,
 ) -> dict:
-    """Retrieve or load cached monthly climatology from NASA POWER (2019–2024)."""
-    lat_r, lon_r = round(lat, 2), round(lon, 2)
-    if db is not None:
-        cached = db.scalars(
-            select(ClimateNormal)
-            .where(
-                ClimateNormal.lat_round == lat_r,
-                ClimateNormal.lon_round == lon_r,
-                ClimateNormal.source == "NASA POWER Agroclimatology",
-            )
-            .order_by(ClimateNormal.month)
-        ).all()
-        if len(cached) == 12:
-            return {
-                "available": True,
-                "source": "NASA POWER Agroclimatology (DB cache)",
-                "period": cached[0].period_label,
-                "quality_status": "HISTORICAL",
-                "geo_resolution": "~0.5° × 0.625° grid",
-                "months": [
-                    {
-                        "month": c.month,
-                        "t2m_c": c.t2m_c,
-                        "t2m_max_c": c.t2m_max_c,
-                        "t2m_min_c": c.t2m_min_c,
-                        "rh2m_pct": c.rh2m_pct,
-                        "precip_mm_day": c.precip_mm_day,
-                        "precip_mm_month": c.precip_mm_month,
-                    }
-                    for c in cached
-                ],
-            }
+    """Load stored monthly climatology from DB (exact or nearest station within ~150 km).
 
-    try:
-        r = httpx.get(
-            NASA_POWER_URL,
-            params={
-                "parameters": "T2M,T2M_MAX,T2M_MIN,RH2M,PRECTOTCORR",
-                "community": "AG",
-                "longitude": lon,
-                "latitude": lat,
-                "start": start_year,
-                "end": end_year,
-                "format": "JSON",
-            },
-            timeout=15.0,
-        )
-        if r.status_code != 200:
-            if db:
-                log_ingestion(db, "nasa-power", "failed", http_status=r.status_code)
-            return {"available": False, "quality_status": "UNAVAILABLE", "source": "NASA POWER", "months": []}
-        params = (r.json().get("properties") or {}).get("parameter") or {}
-    except httpx.HTTPError as exc:
-        if db:
-            log_ingestion(db, "nasa-power", "failed", error_message=type(exc).__name__)
-        return {"available": False, "quality_status": "UNAVAILABLE", "source": "NASA POWER", "months": []}
-
-    months = []
-    period_label = f"{start_year}–{end_year}"
-    for m in range(1, 13):
-        def _avg(pname: str) -> float | None:
-            series = params.get(pname) or {}
-            vals = [v for k, v in series.items() if len(k) == 6 and k.endswith(f"{m:02d}") and isinstance(v, (int, float)) and v > -900]
-            return round(sum(vals) / len(vals), 2) if vals else None
-
-        p_day = _avg("PRECTOTCORR")
-        p_month = round(p_day * MONTH_DAYS[m], 1) if p_day is not None else None
-        row_data = {
-            "month": m,
-            "t2m_c": _avg("T2M"),
-            "t2m_max_c": _avg("T2M_MAX"),
-            "t2m_min_c": _avg("T2M_MIN"),
-            "rh2m_pct": _avg("RH2M"),
-            "precip_mm_day": p_day,
-            "precip_mm_month": p_month,
+    Per project policy, does not depend on live NASA POWER / ERA5 / IMD / Open-Meteo Historical APIs.
+    Returns unavailable clearly if no stored historical climate profile exists nearby.
+    """
+    if db is None:
+        return {
+            "available": False,
+            "quality_status": "UNAVAILABLE",
+            "source": "Stored Climate Normals",
+            "message": "Historical climate data is currently unavailable for this location.",
+            "months": [],
         }
-        months.append(row_data)
 
-        if db is not None:
-            exists = db.scalar(
-                select(ClimateNormal).where(
-                    ClimateNormal.lat_round == lat_r,
-                    ClimateNormal.lon_round == lon_r,
-                    ClimateNormal.month == m,
-                    ClimateNormal.source == "NASA POWER Agroclimatology",
-                )
-            )
-            if exists is None:
-                db.add(
-                    ClimateNormal(
-                        lat_round=lat_r,
-                        lon_round=lon_r,
-                        **row_data,
-                        period_label=period_label,
-                        source="NASA POWER Agroclimatology",
-                        quality_status="HISTORICAL",
-                    )
-                )
+    lat_r, lon_r = round(lat, 2), round(lon, 2)
+    cached = db.scalars(
+        select(ClimateNormal)
+        .where(
+            ClimateNormal.lat_round == lat_r,
+            ClimateNormal.lon_round == lon_r,
+        )
+        .order_by(ClimateNormal.month)
+    ).all()
 
-    if db is not None:
-        db.commit()
-        log_ingestion(db, "nasa-power", "success", records_ingested=12, http_status=200)
+    station_note = "Exact location match in stored historical climate database"
+    if len(cached) != 12:
+        # Find nearest stored station in climate_normals within ~1.5 degrees (~165 km)
+        all_rows = db.scalars(select(ClimateNormal)).all()
+        by_coord: dict[tuple[float, float], list[ClimateNormal]] = {}
+        for row in all_rows:
+            by_coord.setdefault((row.lat_round, row.lon_round), []).append(row)
+        best_coord = None
+        best_dist = 999.0
+        for (clat, clon), rows in by_coord.items():
+            if len(rows) < 12:
+                continue
+            dist = ((lat - clat) ** 2 + (lon - clon) ** 2) ** 0.5
+            if dist < best_dist:
+                best_dist = dist
+                best_coord = (clat, clon)
+        if best_coord is not None and best_dist <= 1.5:
+            cached = sorted(by_coord[best_coord], key=lambda r: r.month)
+            approx_km = round(best_dist * 111.0)
+            station_note = f"Nearest stored climate grid ({best_coord[0]}, {best_coord[1]}, ~{approx_km} km away)"
+        else:
+            cached = []
+
+    if len(cached) == 12:
+        months_list = [
+            {
+                "month": c.month,
+                "t2m_c": c.t2m_c,
+                "t2m_max_c": c.t2m_max_c,
+                "t2m_min_c": c.t2m_min_c,
+                "rh2m_pct": c.rh2m_pct,
+                "precip_mm_day": c.precip_mm_day,
+                "precip_mm_month": c.precip_mm_month,
+            }
+            for c in cached
+        ]
+        rains = [m["precip_mm_month"] for m in months_list if m["precip_mm_month"] is not None]
+        max_temps = [m["t2m_max_c"] for m in months_list if m["t2m_max_c"] is not None]
+        return {
+            "available": True,
+            "source": f"{cached[0].source} (DB cache)",
+            "period": cached[0].period_label,
+            "quality_status": "HISTORICAL",
+            "geo_resolution": station_note,
+            "annual_rainfall_mm": round(sum(rains), 1) if rains else None,
+            "peak_max_temp_c": max(max_temps) if max_temps else None,
+            "dry_months_count": sum(1 for r in rains if r < 25.0),
+            "months": months_list,
+        }
 
     return {
-        "available": True,
-        "source": "NASA POWER Agroclimatology",
-        "period": period_label,
-        "quality_status": "HISTORICAL",
-        "geo_resolution": "~0.5° × 0.625° grid",
-        "months": months,
+        "available": False,
+        "quality_status": "UNAVAILABLE",
+        "source": "Stored Climate Normals",
+        "message": "Historical climate data is currently unavailable for this location.",
+        "months": [],
     }
 
 

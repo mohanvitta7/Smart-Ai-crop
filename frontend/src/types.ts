@@ -48,15 +48,35 @@ export interface CompatibilityBadge {
   score_pct: number;
   note: string;
 }
+export interface MarketQuickInfo {
+  available: boolean;
+  nearby_markets: string[];
+  latest_price_inr_qtl: number | null;
+  arrival_date: string | null;
+  scope: string | null;
+}
 export interface Recommendation {
-  rank: number; crop: string; score: number; score_percent: number;
-  ml_confidence_pct?: number;
+  rank: number; crop: string; display_name?: string; score: number; score_percent: number;
+  ml_confidence_pct?: number | null;
+  agronomic_suitability_pct?: number;
+  commercial_viability_pct?: number;
   suitability_score_pct?: number;
+  overall_confidence_pct?: number;
+  local_commercial_importance?: string;
+  cultivation_evidence?: string;
+  is_locally_established?: boolean;
   soil_compatibility?: CompatibilityBadge;
   water_compatibility?: CompatibilityBadge;
   season_compatibility?: CompatibilityBadge;
+  climate_compatibility?: CompatibilityBadge;
+  sowing_period?: string;
+  harvest_period?: string;
+  crop_duration?: string;
+  varieties?: string[];
+  market_info?: MarketQuickInfo;
   recommendation_reason?: string;
   limitations?: string[];
+  data_sources?: string[];
   explanation: { summary: string; fit: FitItem[] };
 }
 export interface SoilParam {
@@ -74,13 +94,34 @@ export interface FertilizerAdvice {
 export interface RecommendResult {
   inputs: Record<string, number>;
   location: { state: string | null; district: string | null; subdistrict: string | null; village: string | null };
-  farm_conditions?: { soil_type: string | null; water_sources: string[]; growing_season: string | null };
+  farm_conditions?: {
+    soil_type: string | null;
+    water_sources: string[];
+    water_availability?: string | null;
+    irrigation_frequency?: string | null;
+    seasonal_water_shortage?: boolean;
+    growing_season: string | null;
+  };
   soil_source: SoilSource;
   weather_source: {
     mode: "manual" | "automatic"; provider?: string | null; source_label?: string | null;
     retrieved_at?: string | null; observed_at?: string | null; data_kind?: string | null;
   };
-  is_sample_data: boolean; recommendations: Recommendation[]; soil_analysis: SoilAnalysis;
+  is_sample_data: boolean; recommendations: Recommendation[];
+  categories?: {
+    locally_established: Recommendation[];
+    agronomic_alternatives: Recommendation[];
+    market_opportunities: Recommendation[];
+  };
+  not_recommended_popular?: { crop: string; ml_confidence_pct: number | null; reasons: string[] }[];
+  climate_context?: {
+    historical_available: boolean;
+    source: string | null;
+    period: string | null;
+    geo_resolution: string | null;
+    message: string | null;
+  };
+  soil_analysis: SoilAnalysis;
   fertilizer: FertilizerAdvice; warnings: string[];
   model: { algorithm: string; n_classes: number; test_accuracy: number | null; score_note: string };
   generated_at: string;
@@ -333,6 +374,24 @@ export interface DashboardSummary {
   };
   weather: Record<string, any>;
   seasonal_climate: Record<string, any>;
+  climate_profile?: {
+    available: boolean;
+    quality_status: string;
+    source?: string;
+    period?: string;
+    geo_resolution?: string;
+    annual_rainfall_mm?: number | null;
+    peak_max_temp_c?: number | null;
+    dry_months_count?: number;
+    message?: string;
+    months: { month: number; t2m_c: number | null; t2m_max_c: number | null; t2m_min_c: number | null; rh2m_pct: number | null; precip_mm_month: number | null }[];
+  };
+  district_agriculture?: {
+    agro_climatic_zone: string | null;
+    major_soil_type: string | null;
+    scope: string;
+    major_crops: { crop_slug: string; season: string; year: string; yield_qtl_per_acre: number; area_ha: number | null; source: string }[];
+  };
   recommendations: HybridRecommendResult;
   planner_preview: PlannerPreview;
   fertilizer: Record<string, any>;

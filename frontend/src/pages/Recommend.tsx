@@ -76,6 +76,9 @@ export default function Recommend() {
   const [f, setF] = useState<Form>(EMPTY);
   const [soilType, setSoilType] = useState("");
   const [waterSources, setWaterSources] = useState<string[]>([]);
+  const [waterAvailability, setWaterAvailability] = useState("");
+  const [irrigationFrequency, setIrrigationFrequency] = useState("");
+  const [seasonalWaterShortage, setSeasonalWaterShortage] = useState(false);
   const [growingSeason, setGrowingSeason] = useState("");
   const [mode, setMode] = useState<Mode>("automatic");
   const [rainfallMode, setRainfallMode] = useState<Mode>("manual");
@@ -348,6 +351,9 @@ export default function Recommend() {
         state: f.state || null, district: f.district || null, subdistrict: f.subdistrict || null, village: f.village.trim() || null,
         soil_type: soilType,
         water_sources: waterSources,
+        water_availability: waterAvailability || null,
+        irrigation_frequency: irrigationFrequency || null,
+        seasonal_water_shortage: seasonalWaterShortage,
         growing_season: growingSeason,
         soil_source: soilSource,
         weather_source: weatherInput.weather_source, is_sample_data: isSample,
@@ -481,6 +487,37 @@ export default function Recommend() {
                   </label>
                 );
               })}
+            </div>
+            <div className="mt-4 grid gap-4 md:grid-cols-3">
+              <div>
+                <label className="label" htmlFor="water_availability">Water availability (optional)</label>
+                <select id="water_availability" className="field" value={waterAvailability} onChange={(e) => setWaterAvailability(e.target.value)}>
+                  <option value="">Not specified</option>
+                  <option value="Year-round assured">Year-round assured</option>
+                  <option value="Seasonal (Kharif/Rabi only)">Seasonal (Kharif/Rabi only)</option>
+                  <option value="Scarce / Uncertain">Scarce / Uncertain</option>
+                </select>
+              </div>
+              <div>
+                <label className="label" htmlFor="irrigation_frequency">Irrigation frequency (optional)</label>
+                <select id="irrigation_frequency" className="field" value={irrigationFrequency} onChange={(e) => setIrrigationFrequency(e.target.value)}>
+                  <option value="">Not specified</option>
+                  <option value="Regular (weekly or on-demand)">Regular (weekly or on-demand)</option>
+                  <option value="Moderate (10–15 days)">Moderate (10–15 days)</option>
+                  <option value="Life-saving / Limited">Life-saving / Limited</option>
+                </select>
+              </div>
+              <div className="flex items-end pb-2">
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-forest-900">
+                  <input
+                    type="checkbox"
+                    checked={seasonalWaterShortage}
+                    onChange={(e) => setSeasonalWaterShortage(e.target.checked)}
+                    className="h-4 w-4 rounded accent-forest-700"
+                  />
+                  <span>Seasonal groundwater / canal shortage occurs</span>
+                </label>
+              </div>
             </div>
           </div>
         </section>
@@ -649,6 +686,9 @@ export default function Recommend() {
             setF(EMPTY);
             setSoilType("");
             setWaterSources([]);
+            setWaterAvailability("");
+            setIrrigationFrequency("");
+            setSeasonalWaterShortage(false);
             setGrowingSeason("");
             setWeatherCoordinates(null);
             setCoordinateSource(null);

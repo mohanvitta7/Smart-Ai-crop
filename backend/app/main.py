@@ -329,14 +329,20 @@ def recommend(body: RecommendRequest, db: Session = Depends(get_db)):
         all_candidates = predictor.predict_all(values)
     except ModelNotReady as e:
         raise HTTPException(503, str(e))
-    recs = rank_with_suitability(
+    ranked = rank_with_suitability(
         all_candidates,
         db,
         state=body.state,
+        district=body.district,
         soil_type=body.soil_type,
         water_sources=body.water_sources,
+        water_availability=body.water_availability,
+        irrigation_frequency=body.irrigation_frequency,
+        seasonal_water_shortage=body.seasonal_water_shortage,
         growing_season=body.growing_season,
+        values=values,
     )
+    recs = ranked["recommendations"]
     persist_recommendation_log(
         db,
         state=body.state,
@@ -362,12 +368,18 @@ def recommend(body: RecommendRequest, db: Session = Depends(get_db)):
         "farm_conditions": {
             "soil_type": body.soil_type,
             "water_sources": body.water_sources,
+            "water_availability": body.water_availability,
+            "irrigation_frequency": body.irrigation_frequency,
+            "seasonal_water_shortage": body.seasonal_water_shortage,
             "growing_season": body.growing_season,
         },
         "soil_source": body.soil_source,
         "weather_source": body.weather_source.model_dump(),
         "is_sample_data": body.is_sample_data,
         "recommendations": recs,
+        "categories": ranked["categories"],
+        "not_recommended_popular": ranked["not_recommended_popular"],
+        "climate_context": ranked["climate_context"],
         "soil_analysis": soil,
         "fertilizer": fert,
         "warnings": predictor.out_of_range_warnings(values),

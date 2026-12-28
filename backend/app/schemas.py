@@ -60,6 +60,9 @@ class RecommendRequest(SoilInput):
     village: Optional[str] = Field(None, max_length=80)
     soil_type: Optional[str] = Field(None, max_length=60)
     water_sources: list[str] = Field(default_factory=list)
+    water_availability: Optional[str] = Field(None, max_length=60)
+    irrigation_frequency: Optional[str] = Field(None, max_length=60)
+    seasonal_water_shortage: bool = False
     growing_season: Optional[str] = Field(None, max_length=60)
     weather_source: WeatherSourceInfo = WeatherSourceInfo()
     is_sample_data: bool = False

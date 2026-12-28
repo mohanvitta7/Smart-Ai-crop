@@ -64,90 +64,166 @@ export default function Results() {
         )}
         {r.warnings.length > 0 && <Notice tone="error" title="Input outside the training data">{r.warnings.map((w) => <p key={w}>{w}</p>)}</Notice>}
 
-        <section className="grid gap-6 lg:grid-cols-5">
-          <div className="space-y-4 lg:col-span-3">
-            <h2 className="text-2xl font-bold text-forest-900">Top 3 recommended crops</h2>
-            {top.map((x) => {
-              const suitPct = x.suitability_score_pct ?? x.score_percent;
-              const mlPct = x.ml_confidence_pct ?? x.score_percent;
-              const compatTone = (st?: string) => st === "High" ? "low" : st === "Low" ? "high" : "medium";
-              return (
-              <article key={x.crop} className="card">
-                <div className="flex items-center gap-4">
-                  <CropImage crop={x.crop} />
-                  <div className="flex-1">
-                    <p className="text-sm text-forest-950/60">Rank {x.rank}</p>
-                    <h3 className="text-2xl font-bold text-forest-900">{cropTitle(x.crop)}</h3>
-                    <div className="mt-2 flex items-center gap-3">
-                      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-cream-200" role="img" aria-label={`Suitability score ${suitPct}%`}>
-                        <div className="h-full rounded-full" style={{ width: `${suitPct}%`, background: RANK_COLORS[x.rank - 1] }} />
-                      </div>
-                      <span className="w-14 text-right text-sm font-bold">{suitPct}%</span>
-                    </div>
-                    <p className="hint">Agricultural suitability score · ML model confidence: <strong>{mlPct}%</strong></p>
+        <section className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-5">
+            <div className="space-y-6 lg:col-span-3">
+              {[
+                {
+                  key: "locally_established",
+                  title: "A. Locally Established Commercial Crops",
+                  subtitle: "Crops documented as cultivated commercially in your district/region with established practices and market access.",
+                  items: r.categories?.locally_established ?? top,
+                },
+                {
+                  key: "agronomic_alternatives",
+                  title: "B. Agronomically Suitable Alternatives",
+                  subtitle: "Crops matching your soil, water, climate, and season even if not major local commercial crops.",
+                  items: r.categories?.agronomic_alternatives ?? [],
+                },
+                {
+                  key: "market_opportunities",
+                  title: "C. Market Opportunities",
+                  subtitle: "Suitable crops with active nearby/state mandi price support.",
+                  items: r.categories?.market_opportunities ?? [],
+                },
+              ].map((group) => (
+                <div key={group.key} className="space-y-3">
+                  <div>
+                    <h2 className="text-xl font-bold text-forest-900">{group.title}</h2>
+                    <p className="hint">{group.subtitle}</p>
                   </div>
+                  {group.items.length === 0 ? (
+                    <div className="card !p-4 text-sm text-forest-950/70">No crops matched this category for the selected conditions.</div>
+                  ) : (
+                    group.items.map((x, idx) => {
+                      const suitPct = x.suitability_score_pct ?? x.score_percent;
+                      const agroPct = x.agronomic_suitability_pct ?? suitPct;
+                      const commPct = x.commercial_viability_pct ?? suitPct;
+                      const mlPct = x.ml_confidence_pct;
+                      const compatTone = (st?: string) => st === "High" ? "low" : st === "Low" ? "high" : "medium";
+                      return (
+                        <article key={`${group.key}-${x.crop}`} className="card space-y-3">
+                          <div className="flex items-center gap-4">
+                            <CropImage crop={x.crop} />
+                            <div className="flex-1">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h3 className="text-xl font-bold text-forest-900">{x.display_name ?? cropTitle(x.crop)}</h3>
+                                {x.local_commercial_importance && (
+                                  <span className="rounded-full bg-leaf-100 px-2.5 py-0.5 text-xs font-semibold text-forest-900">{x.local_commercial_importance}</span>
+                                )}
+                              </div>
+                              <div className="mt-2 flex items-center gap-3">
+                                <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-cream-200" role="img" aria-label={`Overall suitability ${suitPct}%`}>
+                                  <div className="h-full rounded-full" style={{ width: `${suitPct}%`, background: RANK_COLORS[idx % RANK_COLORS.length] }} />
+                                </div>
+                                <span className="w-14 text-right text-sm font-bold">{suitPct}%</span>
+                              </div>
+                              <div className="mt-1 flex flex-wrap gap-3 text-xs text-forest-950/75">
+                                <span>Agronomic: <strong>{agroPct}%</strong></span>
+                                <span>Commercial: <strong>{commPct}%</strong></span>
+                                <span>ML confidence: <strong>{mlPct != null ? `${mlPct}%` : "N/A (regional crop)"}</strong></span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {x.cultivation_evidence && (
+                            <p className="rounded-lg bg-cream-100 px-3 py-2 text-xs text-forest-950/85">
+                              <strong>Cultivation evidence:</strong> {x.cultivation_evidence}
+                            </p>
+                          )}
+
+                          <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                            {x.soil_compatibility && (
+                              <div className="rounded-lg bg-cream-100 p-2.5">
+                                <div className="flex items-center justify-between gap-1"><span className="font-semibold">Soil</span><StatusPill status={compatTone(x.soil_compatibility.status)} label={x.soil_compatibility.status} /></div>
+                                <p className="mt-1 text-forest-950/75">{x.soil_compatibility.note}</p>
+                              </div>
+                            )}
+                            {x.water_compatibility && (
+                              <div className="rounded-lg bg-cream-100 p-2.5">
+                                <div className="flex items-center justify-between gap-1"><span className="font-semibold">Water</span><StatusPill status={compatTone(x.water_compatibility.status)} label={x.water_compatibility.status} /></div>
+                                <p className="mt-1 text-forest-950/75">{x.water_compatibility.note}</p>
+                              </div>
+                            )}
+                            {x.season_compatibility && (
+                              <div className="rounded-lg bg-cream-100 p-2.5">
+                                <div className="flex items-center justify-between gap-1"><span className="font-semibold">Season</span><StatusPill status={compatTone(x.season_compatibility.status)} label={x.season_compatibility.status} /></div>
+                                <p className="mt-1 text-forest-950/75">{x.season_compatibility.note}</p>
+                              </div>
+                            )}
+                            {x.climate_compatibility && (
+                              <div className="rounded-lg bg-cream-100 p-2.5">
+                                <div className="flex items-center justify-between gap-1"><span className="font-semibold">Climate</span><StatusPill status={compatTone(x.climate_compatibility.status)} label={x.climate_compatibility.status} /></div>
+                                <p className="mt-1 text-forest-950/75">{x.climate_compatibility.note}</p>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="grid gap-2 text-xs text-forest-950/85 sm:grid-cols-3">
+                            {x.sowing_period && <div><strong>Sowing:</strong> {x.sowing_period}</div>}
+                            {x.harvest_period && <div><strong>Harvesting:</strong> {x.harvest_period}</div>}
+                            {x.crop_duration && <div><strong>Duration:</strong> {x.crop_duration}</div>}
+                          </div>
+
+                          {x.market_info && (
+                            <p className="text-xs text-forest-950/85">
+                              <strong>Nearby Markets &amp; Price:</strong>{" "}
+                              {x.market_info.available
+                                ? `₹${x.market_info.latest_price_inr_qtl}/qtl (${x.market_info.arrival_date ?? "latest"}, ${x.market_info.scope} level) · Mandis: ${x.market_info.nearby_markets.join(", ")}`
+                                : "No recent mandi price record available for this crop in the selected region."}
+                            </p>
+                          )}
+
+                          <p className="text-sm text-forest-950/85">{x.recommendation_reason ?? x.explanation.summary}</p>
+                          {x.limitations && x.limitations.length > 0 && (
+                            <ul className="list-disc pl-5 text-xs text-amber-900">
+                              {x.limitations.map((lim) => <li key={lim}>{lim}</li>)}
+                            </ul>
+                          )}
+                          {x.data_sources && x.data_sources.length > 0 && (
+                            <p className="text-[11px] text-forest-950/60">Sources: {x.data_sources.join(" · ")}</p>
+                          )}
+                          {x.explanation.fit.length > 0 && (
+                            <details className="text-sm">
+                              <summary className="cursor-pointer font-semibold text-forest-800">Compare your inputs with {cropTitle(x.crop)} in the dataset</summary>
+                              <div className="mt-2 overflow-x-auto">
+                                <table className="w-full min-w-[420px] text-left">
+                                  <thead><tr className="text-forest-950/60"><th className="py-1.5">Input</th><th>Your value</th><th>Typical range</th><th>Fit</th></tr></thead>
+                                  <tbody>
+                                    {x.explanation.fit.map((fi) => (
+                                      <tr key={fi.feature} className="border-t border-cream-200">
+                                        <td className="py-1.5">{fi.label}</td><td>{fi.value}{fi.unit && ` ${fi.unit}`}</td>
+                                        <td>{fi.typical_low} – {fi.typical_high}</td>
+                                        <td><StatusPill status={fi.status === "within" ? "medium" : "high"} label={fi.status === "within" ? "Within" : fi.status === "below" ? "Below" : "Above"} /></td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </details>
+                          )}
+                        </article>
+                      );
+                    })
+                  )}
                 </div>
-                {(x.soil_compatibility || x.water_compatibility || x.season_compatibility) && (
-                  <div className="mt-4 grid gap-2 sm:grid-cols-3 text-xs">
-                    {x.soil_compatibility && (
-                      <div className="rounded-lg bg-cream-100 p-2.5">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-semibold text-forest-900">Soil</span>
-                          <StatusPill status={compatTone(x.soil_compatibility.status)} label={x.soil_compatibility.status} />
-                        </div>
-                        <p className="mt-1 text-forest-950/75">{x.soil_compatibility.note}</p>
-                      </div>
-                    )}
-                    {x.water_compatibility && (
-                      <div className="rounded-lg bg-cream-100 p-2.5">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-semibold text-forest-900">Water</span>
-                          <StatusPill status={compatTone(x.water_compatibility.status)} label={x.water_compatibility.status} />
-                        </div>
-                        <p className="mt-1 text-forest-950/75">{x.water_compatibility.note}</p>
-                      </div>
-                    )}
-                    {x.season_compatibility && (
-                      <div className="rounded-lg bg-cream-100 p-2.5">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-semibold text-forest-900">Season</span>
-                          <StatusPill status={compatTone(x.season_compatibility.status)} label={x.season_compatibility.status} />
-                        </div>
-                        <p className="mt-1 text-forest-950/75">{x.season_compatibility.note}</p>
-                      </div>
-                    )}
-                  </div>
-                )}
-                <p className="mt-4 text-sm text-forest-950/85">{x.recommendation_reason ?? x.explanation.summary}</p>
-                {x.limitations && x.limitations.length > 0 && (
-                  <ul className="mt-2 list-disc pl-5 text-xs text-amber-900">
-                    {x.limitations.map((lim) => <li key={lim}>{lim}</li>)}
+              ))}
+
+              {r.not_recommended_popular && r.not_recommended_popular.length > 0 && (
+                <div className="card space-y-2 border-amber-200 bg-amber-50/50">
+                  <h2 className="text-lg font-bold text-forest-900">Why some popular / high-ML crops were not recommended</h2>
+                  <ul className="space-y-1.5 text-xs text-forest-950/85">
+                    {r.not_recommended_popular.map((nr) => (
+                      <li key={nr.crop}>
+                        <strong>{nr.crop}</strong>{nr.ml_confidence_pct != null ? ` (ML ${nr.ml_confidence_pct}%)` : ""}: {nr.reasons.join(" ")}
+                      </li>
+                    ))}
                   </ul>
-                )}
-                <details className="mt-3 text-sm">
-                  <summary className="cursor-pointer font-semibold text-forest-800">Compare your inputs with {cropTitle(x.crop)} in the dataset</summary>
-                  <div className="mt-2 overflow-x-auto">
-                    <table className="w-full min-w-[420px] text-left">
-                      <thead><tr className="text-forest-950/60"><th className="py-1.5">Input</th><th>Your value</th><th>Typical range</th><th>Fit</th></tr></thead>
-                      <tbody>
-                        {x.explanation.fit.map((fi) => (
-                          <tr key={fi.feature} className="border-t border-cream-200">
-                            <td className="py-1.5">{fi.label}</td><td>{fi.value}{fi.unit && ` ${fi.unit}`}</td>
-                            <td>{fi.typical_low} – {fi.typical_high}</td>
-                            <td><StatusPill status={fi.status === "within" ? "medium" : "high"} label={fi.status === "within" ? "Within" : fi.status === "below" ? "Below" : "Above"} /></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  <p className="hint">Typical range = 10th to 90th percentile of {cropTitle(x.crop)} rows in the training dataset.</p>
-                </details>
-              </article>
-              );
-            })}
-          </div>
-          <div className="card lg:col-span-2 lg:self-start">
-            <h2 className="text-xl font-bold text-forest-900">Suitability scores</h2>
+                </div>
+              )}
+            </div>
+            <div className="card lg:col-span-2 lg:self-start">
+              <h2 className="text-xl font-bold text-forest-900">Suitability scores</h2>
             <div className="mt-3 h-56" aria-label="Bar chart of the top 3 model scores">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={cropChart} layout="vertical" margin={{ left: 8, right: 40 }}>
@@ -161,6 +237,7 @@ export default function Results() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
+          </div>
           </div>
         </section>
 
