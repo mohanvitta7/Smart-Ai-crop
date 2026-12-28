@@ -17,6 +17,9 @@ export function MarketFilters(props: {
   commodity: string;
   variety: string;
   grade: string;
+  dateRange: string;
+  startDate: string;
+  endDate: string;
   sortBy: string;
   onStateChange: (v: string) => void;
   onDistrictChange: (v: string) => void;
@@ -26,6 +29,9 @@ export function MarketFilters(props: {
   onCommodityChange: (v: string) => void;
   onVarietyChange: (v: string) => void;
   onGradeChange: (v: string) => void;
+  onDateRangeChange: (v: string) => void;
+  onStartDateChange: (v: string) => void;
+  onEndDateChange: (v: string) => void;
   onSortChange: (v: string) => void;
   onReset: () => void;
 }) {
@@ -83,6 +89,31 @@ export function MarketFilters(props: {
             <option value="market_asc">Market name (A–Z)</option>
           </select>
         </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3 items-end">
+        <div>
+          <label className="label" htmlFor="mp-daterange">Date &amp; Freshness Filter</label>
+          <select id="mp-daterange" className="field" value={props.dateRange} onChange={(e) => props.onDateRangeChange(e.target.value)}>
+            <option value="all">All Available Dates</option>
+            <option value="latest">Latest Available Date</option>
+            <option value="7d">Last 7 Days</option>
+            <option value="30d">Last 30 Days</option>
+            <option value="90d">Last 90 Days</option>
+            <option value="custom">Custom Date Range</option>
+          </select>
+        </div>
+        {props.dateRange === "custom" && (
+          <>
+            <div>
+              <label className="label" htmlFor="mp-start">Start Date</label>
+              <input id="mp-start" type="date" className="field" value={props.startDate} onChange={(e) => props.onStartDateChange(e.target.value)} />
+            </div>
+            <div>
+              <label className="label" htmlFor="mp-end">End Date</label>
+              <input id="mp-end" type="date" className="field" value={props.endDate} onChange={(e) => props.onEndDateChange(e.target.value)} />
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

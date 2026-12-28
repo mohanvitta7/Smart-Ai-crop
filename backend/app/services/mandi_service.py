@@ -521,7 +521,51 @@ def get_commodities(db: Session, search: str | None = None) -> dict:
 # ---------------------------------------------------------------------------
 # Price Table, Two Top-5 Rankings, History, Comparison & Nearby
 # ---------------------------------------------------------------------------
-def _apply_filters(q, state=None, district=None, city=None, village=None, market=None, commodity=None, variety=None, grade=None, search=None):
+# Canonical crop filter groups so searching a crop matches its true AGMARKNET variants
+# without accidentally mixing distinct crops (e.g. Bengal Gram vs Green/Black/Red Gram).
+COMMODITY_FILTER_ALIASES: dict[str, tuple[str, list[str]]] = {
+    "chilli": ("Chilli", ["chilli", "chillies"]),
+    "chillies": ("Chilli", ["chilli", "chillies"]),
+    "dry chillies": ("Chilli", ["dry chillies"]),
+    "green chilli": ("Chilli", ["green chilli"]),
+    "paddy": ("Rice / Paddy", ["paddy"]),
+    "dhan": ("Rice / Paddy", ["paddy", "dhan"]),
+    "rice": ("Rice / Paddy", ["rice", "paddy"]),
+    "rice / paddy": ("Rice / Paddy", ["rice", "paddy"]),
+    "bengal gram": ("Bengal Gram", ["bengal gram", "gram raw"]),
+    "gram": ("Bengal Gram", ["bengal gram", "gram raw"]),
+    "chickpea": ("Bengal Gram", ["bengal gram", "gram raw"]),
+    "chana": ("Bengal Gram", ["bengal gram", "chana"]),
+    "groundnut": ("Groundnut", ["groundnut"]),
+    "groundnut pods": ("Groundnut", ["groundnut"]),
+    "peanut": ("Groundnut", ["groundnut"]),
+    "red gram": ("Red Gram", ["red gram", "arhar", "tur"]),
+    "pigeonpeas": ("Red Gram", ["red gram", "arhar", "tur"]),
+    "green gram": ("Green Gram", ["green gram", "moong"]),
+    "mungbean": ("Green Gram", ["green gram", "moong"]),
+    "black gram": ("Black Gram", ["black gram", "urad"]),
+    "blackgram": ("Black Gram", ["black gram", "urad"]),
+    "soyabean": ("Soybean", ["soybean", "soyabean"]),
+    "soybean": ("Soybean", ["soybean", "soyabean"]),
+}
+
+
+def _apply_filters(
+    q,
+    state=None,
+    district=None,
+    city=None,
+    village=None,
+    market=None,
+    commodity=None,
+    variety=None,
+    grade=None,
+    search=None,
+    date_range: str | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
+    latest_anchor: date | None = None,
+):
     if state:
         q = q.where(func.lower(MarketPrice.state_name) == state.lower())
     if district:
@@ -540,7 +584,23 @@ def _apply_filters(q, state=None, district=None, city=None, village=None, market
         q = q.where(func.lower(MarketPrice.market_name) == market.lower())
     if commodity:
         c_low = commodity.strip().lower()
-        q = q.where(or_(func.lower(MarketPrice.commodity) == c_low, func.lower(MarketPrice.normalized_commodity) == c_low, MarketPrice.commodity.ilike(f"%{commodity.strip()}%")))
+        alias_entry = COMMODITY_FILTER_ALIASES.get(c_low)
+        if alias_entry:
+            norm_target, tokens = alias_entry
+            clauses = [func.lower(MarketPrice.commodity) == c_low]
+            for tok in tokens:
+                clauses.append(MarketPrice.commodity.ilike(f"%{tok}%"))
+            if c_low in ("rice / paddy", "chilli", "groundnut", "bengal gram", "red gram", "green gram", "black gram", "soybean"):
+                clauses.append(func.lower(MarketPrice.normalized_commodity) == norm_target.lower())
+            q = q.where(or_(*clauses))
+        else:
+            q = q.where(
+                or_(
+                    func.lower(MarketPrice.commodity) == c_low,
+                    func.lower(MarketPrice.normalized_commodity) == c_low,
+                    MarketPrice.commodity.ilike(f"%{commodity.strip()}%"),
+                )
+            )
     if variety:
         q = q.where(func.lower(MarketPrice.variety) == variety.lower())
     if grade:
@@ -548,6 +608,15 @@ def _apply_filters(q, state=None, district=None, city=None, village=None, market
     if search and search.strip():
         lk = f"%{search.strip()}%"
         q = q.where(or_(MarketPrice.market_name.ilike(lk), MarketPrice.commodity.ilike(lk), MarketPrice.variety.ilike(lk), MarketPrice.district_name.ilike(lk)))
+    if date_range == "latest" and latest_anchor is not None:
+        q = q.where(MarketPrice.arrival_date == latest_anchor)
+    elif date_range in ("7d", "30d", "90d") and latest_anchor is not None:
+        span = int(date_range[:-1])
+        q = q.where(MarketPrice.arrival_date >= (latest_anchor - timedelta(days=span - 1)))
+    if start_date is not None:
+        q = q.where(MarketPrice.arrival_date >= start_date)
+    if end_date is not None:
+        q = q.where(MarketPrice.arrival_date <= end_date)
     return q
 
 
@@ -609,12 +678,44 @@ def list_market_prices(
     variety: str | None = None,
     grade: str | None = None,
     search: str | None = None,
+    date_range: str | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
     sort_by: str = "date_desc",
     page: int = 1,
     page_size: int = 25,
 ) -> dict:
-    q = _apply_filters(select(MarketPrice), state, district, city, village, market, commodity, variety, grade, search)
+    latest_arr = db.scalar(select(func.max(MarketPrice.arrival_date)))
+    q = _apply_filters(
+        select(MarketPrice),
+        state, district, city, village, market, commodity, variety, grade, search,
+        date_range=date_range, start_date=start_date, end_date=end_date, latest_anchor=latest_arr,
+    )
     total = int(db.scalar(select(func.count()).select_from(q.subquery())) or 0)
+
+    # Backend-computed summary across the filtered dataset (not just the current page)
+    valid_subq = q.where(MarketPrice.modal_price_inr.is_not(None), MarketPrice.modal_price_inr > 0).subquery()
+    stats_row = db.execute(
+        select(
+            func.max(valid_subq.c.modal_price_inr),
+            func.min(valid_subq.c.modal_price_inr),
+            func.avg(valid_subq.c.modal_price_inr),
+        )
+    ).first()
+    highest_modal = round(float(stats_row[0]), 2) if stats_row and stats_row[0] is not None else None
+    lowest_modal = round(float(stats_row[1]), 2) if stats_row and stats_row[1] is not None else None
+    avg_modal = round(float(stats_row[2]), 2) if stats_row and stats_row[2] is not None else None
+
+    local_price = None
+    if district:
+        local_q = _apply_filters(
+            select(MarketPrice),
+            state, district, None, None, None, commodity, variety, grade, None,
+            date_range=date_range, start_date=start_date, end_date=end_date, latest_anchor=latest_arr,
+        ).where(MarketPrice.modal_price_inr.is_not(None), MarketPrice.modal_price_inr > 0).order_by(desc(MarketPrice.arrival_date)).limit(1)
+        loc_row = db.scalars(local_q).first()
+        if loc_row and loc_row.modal_price_inr is not None:
+            local_price = round(float(loc_row.modal_price_inr), 2)
 
     order_map = {
         "modal_desc": [desc(MarketPrice.modal_price_inr), desc(MarketPrice.price_date)],
@@ -626,7 +727,6 @@ def list_market_prices(
     q = q.offset((page - 1) * page_size).limit(page_size)
     rows = db.scalars(q).all()
 
-    latest_arr = db.scalar(select(func.max(MarketPrice.arrival_date)))
     last_log = db.scalars(select(MarketSyncLog).order_by(desc(MarketSyncLog.started_at)).limit(1)).first()
     freshness = classify_freshness(latest_arr, last_log.status if last_log else None)
 
@@ -639,8 +739,25 @@ def list_market_prices(
         "latest_arrival_date": latest_arr.isoformat() if latest_arr else None,
         "last_successful_fetch": last_log.finished_at.isoformat() if last_log and last_log.finished_at else None,
         "source": SOURCE_LABEL,
+        "summary": {
+            "highest_modal_price": highest_modal,
+            "lowest_modal_price": lowest_modal,
+            "average_modal_price": avg_modal,
+            "local_district_price": local_price,
+            "price_difference": round(highest_modal - local_price, 2) if (highest_modal is not None and local_price is not None) else None,
+        },
         "items": [_serialize_price(r, latest_arr) for r in rows],
     }
+
+
+def _is_valid_price_row(r: MarketPrice) -> bool:
+    if r.modal_price_inr is None or r.modal_price_inr <= 0:
+        return False
+    if r.min_price_inr is not None and r.min_price_inr > r.modal_price_inr:
+        return False
+    if r.max_price_inr is not None and r.modal_price_inr > r.max_price_inr:
+        return False
+    return True
 
 
 def _top_ranked_markets(
@@ -652,37 +769,81 @@ def _top_ranked_markets(
     grade: str | None,
     limit: int = 5,
 ) -> dict:
-    """Rank individual registered mandis using each mandi's latest comparable observation."""
+    """Rank Top 5 highest-paying distinct districts using latest valid comparable observations."""
     q = _apply_filters(select(MarketPrice), state=state, commodity=commodity, variety=variety, grade=grade)
-    q = q.where(MarketPrice.modal_price_inr.is_not(None)).order_by(desc(MarketPrice.price_date))
-    rows = db.scalars(q.limit(2000)).all()
+    q = q.where(MarketPrice.modal_price_inr.is_not(None), MarketPrice.modal_price_inr > 0).order_by(
+        desc(MarketPrice.arrival_date), desc(MarketPrice.modal_price_inr)
+    )
+    rows = [r for r in db.scalars(q.limit(5000)).all() if _is_valid_price_row(r)]
 
-    latest_global = max((r.arrival_date or parse_arrival_date(r.price_date)[0] for r in rows if (r.arrival_date or parse_arrival_date(r.price_date)[0])), default=None)
+    latest_global = max(
+        (r.arrival_date or parse_arrival_date(r.price_date)[0] for r in rows if (r.arrival_date or parse_arrival_date(r.price_date)[0])),
+        default=None,
+    )
 
-    # Deduplicate to the latest observation per individual registered mandi (+ variety/grade)
-    latest_per_mandi: dict[tuple, MarketPrice] = {}
-    for r in rows:
-        m_key = (r.state_name, r.district_name, r.market_name, r.commodity, r.variety, r.grade)
-        if m_key not in latest_per_mandi:
-            latest_per_mandi[m_key] = r
+    # Prefer recent comparable window (within 7 days of latest_global); expand only if < limit districts
+    recent_rows = rows
+    if latest_global is not None:
+        cutoff = latest_global - timedelta(days=7)
+        within_7d = [r for r in rows if (r.arrival_date or parse_arrival_date(r.price_date)[0] or cutoff) >= cutoff]
+        distinct_7d = {(r.state_name, (r.district_name or r.market_name).lower()) for r in within_7d}
+        if len(distinct_7d) >= limit or len(distinct_7d) == len({(r.state_name, (r.district_name or r.market_name).lower()) for r in rows}):
+            recent_rows = within_7d
+
+    # Deduplicate to the highest-paying valid market per distinct District (preferring latest reporting date)
+    best_per_district: dict[tuple[str, str], MarketPrice] = {}
+    for r in recent_rows:
+        d_key = (r.state_name, (r.district_name or r.market_name).strip().lower())
+        existing = best_per_district.get(d_key)
+        if existing is None:
+            best_per_district[d_key] = r
+        else:
+            r_date = r.arrival_date or date.min
+            e_date = existing.arrival_date or date.min
+            if (r_date, r.modal_price_inr or 0.0) > (e_date, existing.modal_price_inr or 0.0):
+                best_per_district[d_key] = r
 
     ranked = sorted(
-        latest_per_mandi.values(),
-        key=lambda x: (x.modal_price_inr or 0.0, x.price_date),
+        best_per_district.values(),
+        key=lambda x: (x.modal_price_inr or 0.0, x.arrival_date or date.min),
         reverse=True,
     )[:limit]
 
     items = []
+    dates_seen = set()
+    varieties_seen = set()
+    commodities_seen = set()
     for idx, r in enumerate(ranked, start=1):
         d = _serialize_price(r, latest_global)
         d["rank"] = idx
+        d["arrival_quantity"] = None
         items.append(d)
+        if r.price_date:
+            dates_seen.add(r.price_date)
+        if r.variety:
+            varieties_seen.add(r.variety)
+        if r.commodity:
+            commodities_seen.add(r.commodity)
+
+    mixed_varieties = len(varieties_seen) > 1 or len(commodities_seen) > 1
+    aggregation_note = None
+    if mixed_varieties:
+        aggregation_note = (
+            f"Combines {len(commodities_seen)} commodity label(s) ({', '.join(sorted(commodities_seen))}) "
+            f"and {len(varieties_seen)} variety/ies ({', '.join(sorted(varieties_seen)[:4])}). "
+            "Filter by variety for exact grade-level parity."
+        )
 
     return {
         "scope": state or "All India",
         "commodity": commodity,
         "variety": variety,
         "latest_comparable_date": latest_global.isoformat() if latest_global else None,
+        "mixed_dates": len(dates_seen) > 1,
+        "mixed_varieties": mixed_varieties,
+        "varieties_included": sorted(varieties_seen),
+        "aggregation_note": aggregation_note,
+        "arrival_quantity_note": "Arrival tonnage is not published in this AGMARKNET API resource.",
         "markets": items,
     }
 

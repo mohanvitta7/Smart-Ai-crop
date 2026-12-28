@@ -166,12 +166,20 @@ export default function Results() {
                           </div>
 
                           {x.market_info && (
-                            <p className="text-xs text-forest-950/85">
-                              <strong>Nearby Markets &amp; Price:</strong>{" "}
-                              {x.market_info.available
-                                ? `₹${x.market_info.latest_price_inr_qtl}/qtl (${x.market_info.arrival_date ?? "latest"}, ${x.market_info.scope} level) · Mandis: ${x.market_info.nearby_markets.join(", ")}`
-                                : "No recent mandi price record available for this crop in the selected region."}
-                            </p>
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-forest-950/85">
+                              <p>
+                                <strong>Nearby Markets &amp; Price:</strong>{" "}
+                                {x.market_info.available
+                                  ? `₹${x.market_info.latest_price_inr_qtl}/qtl (${x.market_info.arrival_date ?? "latest"}, ${x.market_info.scope} level) · Mandis: ${x.market_info.nearby_markets.join(", ")}`
+                                  : "No recent mandi price record available for this crop in the selected region."}
+                              </p>
+                              <Link
+                                to={`/mandi-prices?commodity=${encodeURIComponent(x.display_name ?? cropTitle(x.crop))}${r.location.state ? `&state=${encodeURIComponent(r.location.state)}` : ""}${r.location.district ? `&district=${encodeURIComponent(r.location.district)}` : ""}`}
+                                className="btn-ghost !px-2.5 !py-1 text-xs shrink-0"
+                              >
+                                View Mandi Prices
+                              </Link>
+                            </div>
                           )}
 
                           <p className="text-sm text-forest-950/85">{x.recommendation_reason ?? x.explanation.summary}</p>

@@ -1,4 +1,5 @@
 """FastAPI Router for Nationwide Agricultural Mandi Price Intelligence (/api/market-prices/*)."""
+from datetime import date
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -22,6 +23,9 @@ def get_market_prices(
     variety: Optional[str] = None,
     grade: Optional[str] = None,
     search: Optional[str] = None,
+    date_range: Optional[Literal["all", "latest", "7d", "30d", "90d", "custom"]] = None,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
     sort_by: Literal["modal_desc", "modal_asc", "market_asc", "date_desc"] = "date_desc",
     page: int = Query(1, ge=1),
     page_size: int = Query(25, ge=1, le=200),
@@ -38,6 +42,9 @@ def get_market_prices(
         variety=variety,
         grade=grade,
         search=search,
+        date_range=date_range if date_range != "all" else None,
+        start_date=start_date,
+        end_date=end_date,
         sort_by=sort_by,
         page=page,
         page_size=page_size,
