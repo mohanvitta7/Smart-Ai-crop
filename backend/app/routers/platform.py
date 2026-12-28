@@ -720,7 +720,10 @@ def dashboard_summary(body: DashboardSummaryIn, db: Session = Depends(get_db)):
     yield_scope = "district" if dist_yields else "state"
     if not dist_yields:
         dist_yields = db.scalars(
-            select(YieldRecord).where(YieldRecord.state_name.ilike(body.state)).limit(8)
+            select(YieldRecord).where(
+                YieldRecord.state_name.ilike(body.state),
+                YieldRecord.district_name.is_(None),
+            ).limit(8)
         ).all()
 
     district_agriculture = {

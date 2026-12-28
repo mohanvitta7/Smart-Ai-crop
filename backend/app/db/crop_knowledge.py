@@ -830,7 +830,7 @@ CROP_CATALOG: list[dict] = [
         "base_yield_qtl_acre_max": 90.0,
         "agmarknet_commodity": "Onion",
         "kc_stages": {"1": 0.50, "2": 0.80, "3": 1.05, "4": 0.75},
-        "source_reference": "ICAR-DOGR / ANGRAU Kurnool",
+        "source_reference": "ICAR-DOGR / ANGRAU",
         "varieties": [
             {"variety_name": "Bhima Super / Agrifound Light Red", "state_scope": "Kurnool, Kadapa & Telangana", "duration_days": 115, "fits_4_month_window": True, "yield_qtl_per_acre_min": 65.0, "yield_qtl_per_acre_max": 90.0, "sowing_window": "Jun–Jul (Kharif) / Nov–Dec (Rabi)", "traits": "High-yielding red onion suited to Rayalaseema & Telangana", "source_reference": "ICAR-DOGR"},
         ],
@@ -942,6 +942,9 @@ HISTORICAL_YIELDS: list[dict] = [
     {"state_name": "Andhra Pradesh", "district_name": "Guntur", "crop_slug": "blackgram", "season": "Rabi", "year": "2023-24", "yield_qtl_per_acre": 5.6, "source": "ANGRAU Lam benchmark", "quality_status": "HISTORICAL"},
     {"state_name": "Andhra Pradesh", "district_name": "West Godavari", "crop_slug": "rice", "season": "Rabi", "year": "2023-24", "yield_qtl_per_acre": 26.0, "source": "ANGRAU / AP DES reference benchmark", "quality_status": "HISTORICAL"},
     {"state_name": "Andhra Pradesh", "district_name": "East Godavari", "crop_slug": "rice", "season": "Kharif", "year": "2023-24", "yield_qtl_per_acre": 24.0, "source": "ANGRAU / AP DES reference benchmark", "quality_status": "HISTORICAL"},
+    {"state_name": "Andhra Pradesh", "district_name": "East Godavari", "crop_slug": "blackgram", "season": "Rabi", "year": "2023-24", "yield_qtl_per_acre": 5.4, "source": "ANGRAU RARS Maruteru / AP DES benchmark", "quality_status": "HISTORICAL"},
+    {"state_name": "Andhra Pradesh", "district_name": "East Godavari", "crop_slug": "mungbean", "season": "Rabi", "year": "2023-24", "yield_qtl_per_acre": 4.8, "source": "ANGRAU RARS Maruteru / AP DES benchmark", "quality_status": "HISTORICAL"},
+    {"state_name": "Andhra Pradesh", "district_name": "East Godavari", "crop_slug": "maize", "season": "Rabi", "year": "2023-24", "yield_qtl_per_acre": 27.0, "source": "ANGRAU / AP DES reference benchmark", "quality_status": "HISTORICAL"},
     {"state_name": "Andhra Pradesh", "district_name": "Krishna", "crop_slug": "rice", "season": "Kharif", "year": "2023-24", "yield_qtl_per_acre": 24.8, "source": "ANGRAU / AP DES reference benchmark", "quality_status": "HISTORICAL"},
     {"state_name": "Andhra Pradesh", "district_name": "Krishna", "crop_slug": "blackgram", "season": "Rabi", "year": "2023-24", "yield_qtl_per_acre": 5.5, "source": "ANGRAU / AP DES reference benchmark", "quality_status": "HISTORICAL"},
     {"state_name": "Andhra Pradesh", "district_name": "Ananthapuramu", "crop_slug": "groundnut", "season": "Kharif", "year": "2023-24", "yield_qtl_per_acre": 8.2, "source": "ANGRAU ARS Kadiri benchmark", "quality_status": "HISTORICAL"},

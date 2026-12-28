@@ -141,6 +141,8 @@ def seed_crops(db: Session) -> dict:
             db.add(crop)
             db.flush()
             crops_added += 1
+        elif crop.source_reference != item["source_reference"]:
+            crop.source_reference = item["source_reference"]
 
         for v in item.get("varieties", []):
             exists = db.scalar(

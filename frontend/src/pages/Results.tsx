@@ -100,7 +100,7 @@ export default function Results() {
                       const agroPct = x.agronomic_suitability_pct ?? suitPct;
                       const commPct = x.commercial_viability_pct ?? suitPct;
                       const mlPct = x.ml_confidence_pct;
-                      const compatTone = (st?: string) => st === "High" ? "low" : st === "Low" ? "high" : "medium";
+                      const compatTone = (st?: string) => st === "High" ? "medium" : st === "Low" ? "low" : "high";
                       return (
                         <article key={`${group.key}-${x.crop}`} className="card space-y-3">
                           <div className="flex items-center gap-4">

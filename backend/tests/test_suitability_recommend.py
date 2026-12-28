@@ -145,3 +145,29 @@ def test_kurnool_commercial_intelligence_and_water_scarcity():
     assert len(djson["district_agriculture"]["major_crops"]) >= 5
     kurnool_crops = {c["crop_slug"] for c in djson["district_agriculture"]["major_crops"]}
     assert {"onion", "chickpea", "groundnut", "cotton"}.issubset(kurnool_crops)
+
+
+def test_east_godavari_never_leaks_kurnool_evidence():
+    res = client.post(
+        "/api/recommend",
+        json={
+            "N": 80,
+            "P": 40,
+            "K": 40,
+            "ph": 6.5,
+            "temperature": 26.0,
+            "humidity": 78.0,
+            "rainfall": 110.0,
+            "state": "Andhra Pradesh",
+            "district": "East Godavari",
+            "soil_type": "Alluvial Soil",
+            "water_sources": ["River / Lift Irrigation"],
+            "growing_season": "Rabi (November – February)",
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    for group in body["categories"].values():
+        for item in group:
+            assert "Kurnool" not in item.get("cultivation_evidence", "")
+            assert all("Kurnool" not in src for src in item.get("data_sources", []))

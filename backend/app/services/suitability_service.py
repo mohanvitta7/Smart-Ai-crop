@@ -376,10 +376,10 @@ def rank_with_suitability(
         if not season_ok:
             limitations.append(season_compat["note"])
 
-        # District & State cultivation evidence
+        # District & State cultivation evidence (strictly never leak another district's record)
         yr_list = yields_by_slug.get(slug, [])
         dist_yr = next((y for y in yr_list if district and y.district_name and y.district_name.lower() == district.lower()), None)
-        state_yr = next((y for y in yr_list if y.district_name is None), None) or (yr_list[0] if yr_list else None)
+        state_yr = next((y for y in yr_list if y.district_name is None), None)
         if dist_yr:
             commercial_importance = f"Major Commercial Crop in {district}"
             cultivation_evidence = (
@@ -389,12 +389,12 @@ def rank_with_suitability(
             evidence_score = 100.0
             is_locally_established = True
         elif state_yr:
-            commercial_importance = f"Established in {state}"
+            commercial_importance = f"State Benchmark ({state})"
             cultivation_evidence = (
-                f"State/regional benchmark ({state_yr.district_name or state}, {state_yr.season} {state_yr.year}): "
+                f"State-level benchmark ({state}, {state_yr.season} {state_yr.year}): "
                 f"{state_yr.yield_qtl_per_acre} qtl/acre ({state_yr.source})."
             )
-            evidence_score = 72.0
+            evidence_score = 68.0
             is_locally_established = False
         else:
             commercial_importance = "Minor / Unverified Locally"
