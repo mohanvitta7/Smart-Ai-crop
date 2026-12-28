@@ -80,16 +80,16 @@ SOURCES_CATALOG: list[dict] = [
         "limitations": "Bulk village directory export on portal is behind a human verification download flow; villages support official CSV import + Open-Meteo geocoding without bypassing checks.",
     },
     {
-        "id": "weatherapi",
-        "name": "WeatherAPI.com",
+        "id": "openweather",
+        "name": "OpenWeather Current Weather API",
         "category": "weather",
-        "url": "https://www.weatherapi.com/",
-        "access_status": "AUTH_REQUIRED",
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "access_status": "LIVE",
         "auth_required": True,
-        "parameters": ["temp_c", "humidity", "precip_mm", "wind_kph", "wind_dir", "pressure_mb", "alerts", "7_day_forecast"],
+        "parameters": ["temp", "humidity", "wind_speed", "clouds", "weather_description"],
         "geo_resolution": "Station/model fused point query",
-        "update_frequency": "Every 15 minutes",
-        "limitations": "Requires a valid WEATHERAPI_KEY in backend/.env. Live probe returned HTTP 401 code 2006 (invalid key) for current .env key; automatic fallback to Open-Meteo is active.",
+        "update_frequency": "Every 10–15 minutes",
+        "limitations": "Requires OPENWEATHER_API_KEY in environment. Provides current conditions; 7-day forecast uses Open-Meteo.",
     },
     {
         "id": "agmarknet-data-gov-in",
@@ -102,30 +102,6 @@ SOURCES_CATALOG: list[dict] = [
         "geo_resolution": "Registered Mandi / APMC market level (Nationwide)",
         "update_frequency": "Daily observations, polled every 3 hours (06:00–18:00 IST)",
         "limitations": "Publishes daily market arrival observations (not intraday live ticks). Requires DATA_GOV_IN_API_KEY in backend/.env. CSV import of official mandi bulletins is also supported.",
-    },
-    {
-        "id": "imd",
-        "name": "India Meteorological Department (IMD)",
-        "category": "weather",
-        "url": "https://api.imd.gov.in/public/index.php",
-        "access_status": "AUTH_REQUIRED",
-        "auth_required": True,
-        "parameters": ["cityforecast", "districtrainfall", "nowcast", "warnings"],
-        "geo_resolution": "Station / District",
-        "update_frequency": "Live when whitelisted",
-        "limitations": "Probed cityweather API returned HTTP 401 'IP needs to be whitelisted'. Requires IMD portal registration, JWT token, and static server IP whitelisting.",
-    },
-    {
-        "id": "apsdma",
-        "name": "APSDMA Weather Watch (Andhra Pradesh)",
-        "category": "weather",
-        "url": "https://apsdmagis.ap.gov.in/weather-watch/index.html",
-        "access_status": "AUTH_REQUIRED",
-        "auth_required": True,
-        "parameters": ["aws_temperature", "humidity", "rainfall", "station_coordinates"],
-        "geo_resolution": "Mandal / AWS station",
-        "update_frequency": "Dashboard feed gated",
-        "limitations": "Internal data/live_observations.geojson returned HTTP 401 (auth-gated by portal CMS). ArcGIS REST services returned HTTP 500. Access not bypassed.",
     },
     {
         "id": "ap-des-soil",
@@ -187,18 +163,6 @@ SOURCES_CATALOG: list[dict] = [
         "update_frequency": "Hourly model updates (automatic 429 fallback for Open-Meteo)",
         "limitations": "Requires descriptive User-Agent header (no API key). Compact endpoint does not include multi-depth soil moisture.",
     },
-    {
-        "id": "krishi-dss",
-        "name": "Krishi DSS (DA&FW & ISRO)",
-        "category": "geospatial",
-        "url": "https://krishidss.da.gov.in/",
-        "access_status": "AUTH_REQUIRED",
-        "auth_required": True,
-        "parameters": ["drought_monitoring", "satellite_crop_acreage", "soil_weather_layers"],
-        "geo_resolution": "Parcel / District",
-        "update_frequency": "Restricted institutional",
-        "limitations": "No public open API gateway; HTTPS host fails TLS hostname verification. Programmatic access requires institutional approval from DA&FW / NCFC.",
-    },
 ]
 
 
@@ -228,9 +192,9 @@ def get_sources_status(db: Session | None = None) -> dict:
         log = latest_logs.get(src["id"])
         ok_log = latest_success.get(src["id"])
 
-        if src["id"] == "weatherapi":
-            entry["key_configured"] = config.weatherapi_key() is not None
-            if not entry["key_configured"] or (log and log.status in ("auth_required", "failed")):
+        if src["id"] == "openweather":
+            entry["key_configured"] = config.openweather_key() is not None
+            if not entry["key_configured"] or (log and log.status == "auth_required"):
                 entry["access_status"] = "AUTH_REQUIRED"
         elif src["id"] == "agmarknet-data-gov-in":
             entry["key_configured"] = config.data_gov_in_key() is not None
@@ -238,8 +202,6 @@ def get_sources_status(db: Session | None = None) -> dict:
                 entry["access_status"] = "DELAYED"
             elif not entry["key_configured"] or (log and log.status == "auth_required"):
                 entry["access_status"] = "AUTH_REQUIRED"
-        elif src["id"] == "imd":
-            entry["key_configured"] = config.imd_api_token() is not None
         else:
             entry["key_configured"] = None
 
@@ -257,12 +219,12 @@ def get_sources_status(db: Session | None = None) -> dict:
 
         entry["last_ingestion"] = (
             {
-                "status": log.status,
-                "records_ingested": log.records_ingested,
-                "http_status": log.http_status,
-                "latency_ms": log.latency_ms,
-                "error_message": log.error_message,
-                "started_at": log.started_at.isoformat() if log.started_at else None,
+                "status": log.status if log else None,
+                "records_ingested": log.records_ingested if log else 0,
+                "http_status": log.http_status if log else None,
+                "latency_ms": log.latency_ms if log else None,
+                "error_message": log.error_message if log else None,
+                "started_at": log.started_at.isoformat() if log and log.started_at else None,
                 "last_successful_at": ok_log.started_at.isoformat() if ok_log and ok_log.started_at else None,
                 "latest_observation_date": obs_date,
             }
@@ -335,14 +297,14 @@ def probe_source(source_id: str, db: Session | None = None) -> dict:
         test_url = "https://power.larc.nasa.gov/api/temporal/monthly/point?parameters=T2M&community=AG&longitude=80.44&latitude=16.31&start=2023&end=2023&format=JSON"
     elif source_id == "isric-soilgrids":
         test_url = "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=80.52&lat=16.19&property=phh2o&depth=0-5cm&value=mean"
-    elif source_id == "weatherapi":
-        key = config.weatherapi_key()
+    elif source_id == "openweather":
+        key = config.openweather_key()
         if not key:
-            status, error_msg = "auth_required", "WEATHERAPI_KEY not configured."
+            status, error_msg = "auth_required", "OPENWEATHER_API_KEY not configured."
             if db:
                 log_ingestion(db, source_id, status, error_message=error_msg)
             return {"source_id": source_id, "status": status, "error_message": error_msg}
-        test_url = f"https://api.weatherapi.com/v1/current.json?key={key}&q=16.31,80.44"
+        test_url = f"https://api.openweathermap.org/data/2.5/weather?lat=16.31&lon=80.44&appid={key}&units=metric"
     elif source_id == "agmarknet-data-gov-in":
         key = config.data_gov_in_key()
         if not key:
@@ -363,7 +325,7 @@ def probe_source(source_id: str, db: Session | None = None) -> dict:
                     error_msg = f"HTTP {r.status_code}"
         else:
             r = httpx.get(test_url, headers=req_headers, timeout=req_timeout, follow_redirects=True)
-            if r.status_code in (502, 503, 504) and source_id not in ("weatherapi", "agmarknet-data-gov-in"):
+            if r.status_code in (502, 503, 504) and source_id not in ("openweather", "agmarknet-data-gov-in"):
                 time.sleep(0.5)
                 r = httpx.get(test_url, headers=req_headers, timeout=req_timeout, follow_redirects=True)
             http_status = r.status_code
@@ -378,7 +340,7 @@ def probe_source(source_id: str, db: Session | None = None) -> dict:
     except Exception as exc:
         error_msg = f"{type(exc).__name__}"
         # Never leak URLs containing API keys in error messages!
-        if source_id not in ("weatherapi", "agmarknet-data-gov-in"):
+        if source_id not in ("openweather", "agmarknet-data-gov-in"):
             error_msg = f"{type(exc).__name__}: {str(exc)[:180]}"
 
     latency = int((time.perf_counter() - t0) * 1000)
