@@ -44,7 +44,7 @@ export function MarketFilters(props: {
     <section className="card min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-bold text-forest-900">{t("mandi.filterTitle")}</h2>
-        <button type="button" onClick={props.onReset} className="btn-ghost !py-1.5 text-xs">Reset Filters</button>
+        <button type="button" onClick={props.onReset} className="btn-ghost !py-1.5 text-xs">{t("mandi.resetFilters")}</button>
       </div>
       <LocationSelector
         states={props.states}
@@ -81,7 +81,7 @@ export function MarketFilters(props: {
           />
         </div>
         <div>
-          <label className="label" htmlFor="mp-sort">Sort By</label>
+          <label className="label" htmlFor="mp-sort">{t("mandi.sortByLabel")}</label>
           <select id="mp-sort" className="field" value={props.sortBy} onChange={(e) => props.onSortChange(e.target.value)}>
             <option value="date_desc">Latest arrival date</option>
             <option value="modal_desc">Highest modal price</option>
@@ -92,7 +92,7 @@ export function MarketFilters(props: {
       </div>
       <div className="grid gap-3 sm:grid-cols-3 items-end">
         <div>
-          <label className="label" htmlFor="mp-daterange">Date &amp; Freshness Filter</label>
+          <label className="label" htmlFor="mp-daterange">{t("mandi.dateRangeLabel")}</label>
           <select id="mp-daterange" className="field" value={props.dateRange} onChange={(e) => props.onDateRangeChange(e.target.value)}>
             <option value="all">All Available Dates</option>
             <option value="latest">Latest Available Date</option>

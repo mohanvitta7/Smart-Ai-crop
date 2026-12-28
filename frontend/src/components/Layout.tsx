@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
-import { useI18n } from "../lib/i18n";
+import { SUPPORTED_LANGUAGES, useI18n, type Lang } from "../lib/i18n";
 import { SdgBadges } from "./ui";
 
 const BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
@@ -60,16 +60,16 @@ export default function Layout() {
               aria-label="Notifications"
               className="rounded-lg border border-cream-200 bg-white px-1.5 py-1 text-[11px] sm:px-2 sm:text-xs font-semibold text-forest-900 hover:bg-leaf-100 whitespace-nowrap"
             >
-              <span className="hidden sm:inline">Alerts</span><span className="sm:hidden">🔔</span> ({notifs.length})
+              <span className="hidden sm:inline">{t("nav.alerts")}</span><span className="sm:hidden">🔔</span> ({notifs.length})
             </button>
             {notifOpen && (
               <div className="absolute right-0 top-11 z-40 w-80 max-w-[90vw] rounded-2xl border border-cream-200 bg-white p-3 shadow-lg text-xs space-y-2">
                 <div className="flex items-center justify-between">
-                  <strong className="text-forest-900">Farmer Alerts</strong>
-                  <button type="button" onClick={() => setNotifOpen(false)} className="text-forest-700 underline">Close</button>
+                  <strong className="text-forest-900">{t("nav.farmerAlerts")}</strong>
+                  <button type="button" onClick={() => setNotifOpen(false)} className="text-forest-700 underline">{t("nav.close")}</button>
                 </div>
                 {notifs.length === 0 ? (
-                  <p className="text-forest-950/65">No active alerts.</p>
+                  <p className="text-forest-950/65">{t("nav.noAlerts")}</p>
                 ) : (
                   <ul className="space-y-2 max-h-64 overflow-y-auto">
                     {notifs.map((n) => (
@@ -82,23 +82,18 @@ export default function Layout() {
                 )}
               </div>
             )}
-            <div className="inline-flex rounded-lg border border-cream-200 bg-white p-0.5 text-[11px] sm:text-xs font-semibold" role="group" aria-label="Language">
-              <button
-                type="button"
-                onClick={() => setLang("en")}
-                aria-pressed={lang === "en"}
-                className={`rounded-md px-1.5 sm:px-2 py-1 ${lang === "en" ? "bg-forest-800 text-white" : "text-forest-900"}`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => setLang("te")}
-                aria-pressed={lang === "te"}
-                className={`rounded-md px-1.5 sm:px-2 py-1 ${lang === "te" ? "bg-forest-800 text-white" : "text-forest-900"}`}
-              >
-                తెలుగు
-              </button>
+            <div className="inline-flex items-center rounded-lg border border-cream-200 bg-white p-0.5 text-[11px] sm:text-xs font-semibold" role="group" aria-label={t("nav.language")}>
+              {SUPPORTED_LANGUAGES.map((item) => (
+                <button
+                  key={item.code}
+                  type="button"
+                  onClick={() => setLang(item.code as Lang)}
+                  aria-pressed={lang === item.code}
+                  className={`rounded-md px-1.5 sm:px-2 py-1 whitespace-nowrap ${lang === item.code ? "bg-forest-800 text-white" : "text-forest-900 hover:bg-leaf-100/60"}`}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
             <button className="btn-ghost !px-2 !py-1 text-[11px] sm:!px-2.5 sm:text-xs xl:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Toggle menu">
               {open ? t("nav.close") : t("nav.menu")}
@@ -121,7 +116,7 @@ export default function Layout() {
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-3">
           <div>
             <p className="font-display text-xl font-bold">SMART CROP</p>
-            <p className="mt-1 text-sm text-cream-200/80">Smart Farming Starts With Smart Decisions.</p>
+            <p className="mt-1 text-sm text-cream-200/80">{t("home.tagline")}</p>
             <div className="mt-4"><SdgBadges small /></div>
           </div>
           <div className="text-sm text-cream-200/80">
@@ -133,7 +128,7 @@ export default function Layout() {
           <div className="text-sm text-cream-200/80">
             <p className="font-semibold text-cream-100">Please note</p>
             <p className="mt-2">An academic decision-support prototype with Andhra Pradesh &amp; Telangana live data integrations. It does not replace agricultural experts.</p>
-            <p className="mt-2"><Link to="/admin/sync" className="underline text-leaf-200 hover:text-white">Admin Sync Monitor</Link></p>
+            <p className="mt-2"><Link to="/admin/sync" className="underline text-leaf-200 hover:text-white">{t("nav.adminSync")}</Link></p>
           </div>
         </div>
       </footer>

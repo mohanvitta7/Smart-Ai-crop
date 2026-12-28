@@ -1,3 +1,5 @@
+import { useI18n } from "../../lib/i18n";
+
 function RankingTable({
   title,
   subtitle,
@@ -77,10 +79,11 @@ function RankingTable({
 }
 
 export function StateTopMarkets({ data, selectedState, onSelectMarket }: { data: Record<string, any> | null; selectedState: string; onSelectMarket?: (m: Record<string, any>) => void }) {
+  const { t } = useI18n();
   return (
     <RankingTable
-      title={`Top 5 Highest-Paying Districts in ${selectedState || "Selected State"}`}
-      subtitle={selectedState ? `Comparable modal prices (${data?.latest_comparable_date ?? "latest available"}) · Click a row for mandi details` : "Select a state above to view the top 5 districts."}
+      title={`${t("mandi.topState")} ${selectedState || ""}`}
+      subtitle={selectedState ? `(${data?.latest_comparable_date ?? "latest"})` : "Select a state above."}
       markets={selectedState ? (data?.markets ?? []) : []}
       aggregationNote={selectedState ? data?.aggregation_note : null}
       onSelectMarket={onSelectMarket}
@@ -89,10 +92,11 @@ export function StateTopMarkets({ data, selectedState, onSelectMarket }: { data:
 }
 
 export function IndiaTopMarkets({ data, onSelectMarket }: { data: Record<string, any> | null; onSelectMarket?: (m: Record<string, any>) => void }) {
+  const { t } = useI18n();
   return (
     <RankingTable
-      title="Top 5 Highest-Paying Districts Across India"
-      subtitle={`Comparable modal prices nationwide (${data?.latest_comparable_date ?? "latest available"}) · Click a row for mandi details`}
+      title={t("mandi.topIndia")}
+      subtitle={`(${data?.latest_comparable_date ?? "latest"})`}
       markets={data?.markets ?? []}
       aggregationNote={data?.aggregation_note}
       onSelectMarket={onSelectMarket}

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useResult } from "../lib/store";
+import { useI18n } from "../lib/i18n";
 import { cropTitle } from "../lib/cropMeta";
 import { CropImage, EmptyResult, Notice, PageHeader, SampleBadge, StatusPill, STATUS_COLOR, fmtTime } from "../components/ui";
 
@@ -9,12 +10,13 @@ const NAMES: Record<string, string> = { N: "Nitrogen (N)", P: "Phosphorus (P)", 
 const RANK_COLORS = ["#14412A", "#2E8556", "#6DBB82"];
 
 export default function Results() {
+  const { t, lang } = useI18n();
   const { result: r } = useResult();
-  if (!r) return <><PageHeader title="Results" /><EmptyResult /></>;
+  if (!r) return <><PageHeader title={t("res.title")} /><EmptyResult /></>;
 
   const top = r.recommendations;
   const cropChart = top.map((x) => ({
-    name: cropTitle(x.crop),
+    name: cropTitle(x.crop, lang),
     score: x.suitability_score_pct ?? x.score_percent,
     mlScore: x.ml_confidence_pct ?? x.score_percent,
   }));
@@ -29,10 +31,10 @@ export default function Results() {
 
   return (
     <>
-      <PageHeader title="Your crop recommendations" subtitle={loc ? `For ${loc}` : "Location not specified"}>
+      <PageHeader title={t("res.title")} subtitle={loc ? `${loc}` : "Location not specified"}>
         <div className="flex flex-wrap items-center gap-3">
           {r.is_sample_data && <SampleBadge />}
-          <Link to="/recommend" className="btn-ghost">New analysis</Link>
+          <Link to="/recommend" className="btn-ghost">{t("res.newAnalysis")}</Link>
         </div>
       </PageHeader>
 
@@ -48,17 +50,16 @@ export default function Results() {
           ))}
         </div>
 
-        <Notice tone="warn" title="How to read the scores">
+        <Notice tone="warn" title={t("res.howScores")}>
           <p>{r.model.score_note}</p>
-          <p><strong>ML Confidence</strong> is the Random Forest vote share from NPK, pH, temperature, humidity, and rainfall. <strong>Agricultural Suitability</strong> combines ML confidence with your selected Soil Type, Available Water Sources, Growing Season, and regional cultivation data.</p>
         </Notice>
         {r.farm_conditions && (r.farm_conditions.soil_type || r.farm_conditions.growing_season || r.farm_conditions.water_sources?.length > 0) && (
           <div className="card !p-4">
-            <p className="text-sm font-semibold text-forest-900">Selected Field Conditions</p>
+            <p className="text-sm font-semibold text-forest-900">{t("res.selectedConditions")}</p>
             <div className="mt-2 flex flex-wrap gap-3 text-sm text-forest-950/80">
-              {r.farm_conditions.soil_type && <span className="rounded-lg bg-cream-100 px-3 py-1"><strong>Soil Type:</strong> {r.farm_conditions.soil_type}</span>}
-              {r.farm_conditions.growing_season && <span className="rounded-lg bg-cream-100 px-3 py-1"><strong>Season:</strong> {r.farm_conditions.growing_season}</span>}
-              {r.farm_conditions.water_sources?.length > 0 && <span className="rounded-lg bg-cream-100 px-3 py-1"><strong>Water Sources:</strong> {r.farm_conditions.water_sources.join(", ")}</span>}
+              {r.farm_conditions.soil_type && <span className="rounded-lg bg-cream-100 px-3 py-1"><strong>{t("res.soil")}:</strong> {t(`soilTypes.${r.farm_conditions.soil_type}`)}</span>}
+              {r.farm_conditions.growing_season && <span className="rounded-lg bg-cream-100 px-3 py-1"><strong>{t("res.season")}:</strong> {t(`seasons.${r.farm_conditions.growing_season}`)}</span>}
+              {r.farm_conditions.water_sources?.length > 0 && <span className="rounded-lg bg-cream-100 px-3 py-1"><strong>{t("res.water")}:</strong> {r.farm_conditions.water_sources.map((w) => t(`waterSources.${w}`)).join(", ")}</span>}
             </div>
           </div>
         )}
@@ -70,20 +71,20 @@ export default function Results() {
               {[
                 {
                   key: "locally_established",
-                  title: "A. Locally Established Commercial Crops",
-                  subtitle: "Crops documented as cultivated commercially in your district/region with established practices and market access.",
+                  title: t("res.catA"),
+                  subtitle: t("res.catASub"),
                   items: r.categories?.locally_established ?? top,
                 },
                 {
                   key: "agronomic_alternatives",
-                  title: "B. Agronomically Suitable Alternatives",
-                  subtitle: "Crops matching your soil, water, climate, and season even if not major local commercial crops.",
+                  title: t("res.catB"),
+                  subtitle: t("res.catBSub"),
                   items: r.categories?.agronomic_alternatives ?? [],
                 },
                 {
                   key: "market_opportunities",
-                  title: "C. Market Opportunities",
-                  subtitle: "Suitable crops with active nearby/state mandi price support.",
+                  title: t("res.catC"),
+                  subtitle: t("res.catCSub"),
                   items: r.categories?.market_opportunities ?? [],
                 },
               ].map((group) => (
@@ -93,7 +94,7 @@ export default function Results() {
                     <p className="hint">{group.subtitle}</p>
                   </div>
                   {group.items.length === 0 ? (
-                    <div className="card !p-4 text-sm text-forest-950/70">No crops matched this category for the selected conditions.</div>
+                    <div className="card !p-4 text-sm text-forest-950/70">{t("res.noneInCategory")}</div>
                   ) : (
                     group.items.map((x, idx) => {
                       const suitPct = x.suitability_score_pct ?? x.score_percent;
@@ -107,7 +108,7 @@ export default function Results() {
                             <CropImage crop={x.crop} />
                             <div className="flex-1">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <h3 className="text-xl font-bold text-forest-900">{x.display_name ?? cropTitle(x.crop)}</h3>
+                                <h3 className="text-xl font-bold text-forest-900">{cropTitle(x.crop, lang)}</h3>
                                 {x.local_commercial_importance && (
                                   <span className="rounded-full bg-leaf-100 px-2.5 py-0.5 text-xs font-semibold text-forest-900">{x.local_commercial_importance}</span>
                                 )}
@@ -119,65 +120,65 @@ export default function Results() {
                                 <span className="w-14 text-right text-sm font-bold">{suitPct}%</span>
                               </div>
                               <div className="mt-1 flex flex-wrap gap-3 text-xs text-forest-950/75">
-                                <span>Agronomic: <strong>{agroPct}%</strong></span>
-                                <span>Commercial: <strong>{commPct}%</strong></span>
-                                <span>ML confidence: <strong>{mlPct != null ? `${mlPct}%` : "N/A (regional crop)"}</strong></span>
+                                <span>{t("res.agronomic")}: <strong>{agroPct}%</strong></span>
+                                <span>{t("res.commercial")}: <strong>{commPct}%</strong></span>
+                                <span>{t("res.mlConfidence")}: <strong>{mlPct != null ? `${mlPct}%` : "N/A"}</strong></span>
                               </div>
                             </div>
                           </div>
 
                           {x.cultivation_evidence && (
                             <p className="rounded-lg bg-cream-100 px-3 py-2 text-xs text-forest-950/85">
-                              <strong>Cultivation evidence:</strong> {x.cultivation_evidence}
+                              <strong>{t("res.evidence")}:</strong> {x.cultivation_evidence}
                             </p>
                           )}
 
                           <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
                             {x.soil_compatibility && (
                               <div className="rounded-lg bg-cream-100 p-2.5">
-                                <div className="flex items-center justify-between gap-1"><span className="font-semibold">Soil</span><StatusPill status={compatTone(x.soil_compatibility.status)} label={x.soil_compatibility.status} /></div>
+                                <div className="flex items-center justify-between gap-1"><span className="font-semibold">{t("res.soil")}</span><StatusPill status={compatTone(x.soil_compatibility.status)} label={x.soil_compatibility.status} /></div>
                                 <p className="mt-1 text-forest-950/75">{x.soil_compatibility.note}</p>
                               </div>
                             )}
                             {x.water_compatibility && (
                               <div className="rounded-lg bg-cream-100 p-2.5">
-                                <div className="flex items-center justify-between gap-1"><span className="font-semibold">Water</span><StatusPill status={compatTone(x.water_compatibility.status)} label={x.water_compatibility.status} /></div>
+                                <div className="flex items-center justify-between gap-1"><span className="font-semibold">{t("res.water")}</span><StatusPill status={compatTone(x.water_compatibility.status)} label={x.water_compatibility.status} /></div>
                                 <p className="mt-1 text-forest-950/75">{x.water_compatibility.note}</p>
                               </div>
                             )}
                             {x.season_compatibility && (
                               <div className="rounded-lg bg-cream-100 p-2.5">
-                                <div className="flex items-center justify-between gap-1"><span className="font-semibold">Season</span><StatusPill status={compatTone(x.season_compatibility.status)} label={x.season_compatibility.status} /></div>
+                                <div className="flex items-center justify-between gap-1"><span className="font-semibold">{t("res.season")}</span><StatusPill status={compatTone(x.season_compatibility.status)} label={x.season_compatibility.status} /></div>
                                 <p className="mt-1 text-forest-950/75">{x.season_compatibility.note}</p>
                               </div>
                             )}
                             {x.climate_compatibility && (
                               <div className="rounded-lg bg-cream-100 p-2.5">
-                                <div className="flex items-center justify-between gap-1"><span className="font-semibold">Climate</span><StatusPill status={compatTone(x.climate_compatibility.status)} label={x.climate_compatibility.status} /></div>
+                                <div className="flex items-center justify-between gap-1"><span className="font-semibold">{t("res.climate")}</span><StatusPill status={compatTone(x.climate_compatibility.status)} label={x.climate_compatibility.status} /></div>
                                 <p className="mt-1 text-forest-950/75">{x.climate_compatibility.note}</p>
                               </div>
                             )}
                           </div>
 
                           <div className="grid gap-2 text-xs text-forest-950/85 sm:grid-cols-3">
-                            {x.sowing_period && <div><strong>Sowing:</strong> {x.sowing_period}</div>}
-                            {x.harvest_period && <div><strong>Harvesting:</strong> {x.harvest_period}</div>}
-                            {x.crop_duration && <div><strong>Duration:</strong> {x.crop_duration}</div>}
+                            {x.sowing_period && <div><strong>{t("res.sowing")}:</strong> {x.sowing_period}</div>}
+                            {x.harvest_period && <div><strong>{t("res.harvesting")}:</strong> {x.harvest_period}</div>}
+                            {x.crop_duration && <div><strong>{t("res.duration")}:</strong> {x.crop_duration}</div>}
                           </div>
 
                           {x.market_info && (
                             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-forest-950/85">
                               <p>
-                                <strong>Nearby Markets &amp; Price:</strong>{" "}
+                                <strong>{t("res.nearbyMarkets")}:</strong>{" "}
                                 {x.market_info.available
-                                  ? `₹${x.market_info.latest_price_inr_qtl}/qtl (${x.market_info.arrival_date ?? "latest"}, ${x.market_info.scope} level) · Mandis: ${x.market_info.nearby_markets.join(", ")}`
-                                  : "No recent mandi price record available for this crop in the selected region."}
+                                  ? `₹${x.market_info.latest_price_inr_qtl}/qtl (${x.market_info.arrival_date ?? "latest"}, ${x.market_info.scope}) · ${x.market_info.nearby_markets.join(", ")}`
+                                  : t("mandi.noRecords")}
                               </p>
                               <Link
                                 to={`/mandi-prices?commodity=${encodeURIComponent(x.display_name ?? cropTitle(x.crop))}${r.location.state ? `&state=${encodeURIComponent(r.location.state)}` : ""}${r.location.district ? `&district=${encodeURIComponent(r.location.district)}` : ""}`}
                                 className="btn-ghost !px-2.5 !py-1 text-xs shrink-0"
                               >
-                                View Market Prices
+                                {t("res.viewMarketPrices")}
                               </Link>
                             </div>
                           )}
@@ -219,7 +220,7 @@ export default function Results() {
 
               {r.not_recommended_popular && r.not_recommended_popular.length > 0 && (
                 <div className="card space-y-2 border-amber-200 bg-amber-50/50">
-                  <h2 className="text-lg font-bold text-forest-900">Why some popular / high-ML crops were not recommended</h2>
+                  <h2 className="text-lg font-bold text-forest-900">{t("res.notRecommendedTitle")}</h2>
                   <ul className="space-y-1.5 text-xs text-forest-950/85">
                     {r.not_recommended_popular.map((nr) => (
                       <li key={nr.crop}>
@@ -231,7 +232,7 @@ export default function Results() {
               )}
             </div>
             <div className="card lg:col-span-2 lg:self-start">
-              <h2 className="text-xl font-bold text-forest-900">Suitability scores</h2>
+              <h2 className="text-xl font-bold text-forest-900">{t("res.suitabilityChartTitle")}</h2>
             <div className="mt-3 h-56" aria-label="Bar chart of the top 3 model scores">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={cropChart} layout="vertical" margin={{ left: 8, right: 40 }}>

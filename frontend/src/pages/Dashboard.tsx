@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { apiV2 } from "../lib/api";
 import { useI18n } from "../lib/i18n";
+import { cropTitle } from "../lib/cropMeta";
 import { Notice, PageHeader, fmtTime } from "../components/ui";
 import { MetricTile, QualityBadge } from "../components/QualityBadge";
 import type { DashboardSummary, District, Subdistrict } from "../types";
@@ -11,7 +12,7 @@ const SOIL_TYPES = ["Clay Loam", "Red Loam", "Red Sandy Loam", "Black Cotton", "
 const SEASONS = ["Kharif", "Rabi", "Zaid"] as const;
 
 export default function Dashboard() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [state, setState] = useState("Andhra Pradesh");
   const [districts, setDistricts] = useState<(District & { coord_quality?: string })[]>([]);
   const [district, setDistrict] = useState("Guntur");
@@ -486,7 +487,7 @@ export default function Dashboard() {
             <section className="grid gap-6 lg:grid-cols-2">
               <div className="card space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-bold text-forest-900">Monthly Climate Profile (Jan–Dec)</h2>
+                  <h2 className="text-lg font-bold text-forest-900">{t("dash.monthlyClimate")}</h2>
                   <QualityBadge status={data.climate_profile?.available ? "HISTORICAL" : "UNAVAILABLE"} />
                 </div>
                 {data.climate_profile?.available && data.climate_profile.months.length > 0 ? (
@@ -504,21 +505,21 @@ export default function Dashboard() {
                           <XAxis dataKey="m" tick={{ fontSize: 11 }} />
                           <YAxis tick={{ fontSize: 11 }} />
                           <Tooltip />
-                          <Bar dataKey="rain" name="Monthly Rainfall (mm)" fill="#2E8556" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="rain" name={t("dash.monthlyRainLabel")} fill="#2E8556" radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
                   </>
                 ) : (
                   <p className="text-sm text-forest-950/70">
-                    {data.climate_profile?.message ?? "Historical climate data is currently unavailable for this location."}
+                    {t("dash.noClimate")}
                   </p>
                 )}
               </div>
 
               <div className="card space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-bold text-forest-900">District Agricultural Profile ({district})</h2>
+                  <h2 className="text-lg font-bold text-forest-900">{t("dash.districtAgri")} ({district})</h2>
                   <QualityBadge status={data.district_agriculture?.major_crops?.length ? "HISTORICAL" : "UNAVAILABLE"} />
                 </div>
                 {data.district_agriculture?.agro_climatic_zone && (
@@ -538,7 +539,7 @@ export default function Dashboard() {
                       <tbody>
                         {data.district_agriculture.major_crops.map((mc, i) => (
                           <tr key={`${mc.crop_slug}-${mc.season}-${i}`} className="border-t border-cream-200">
-                            <td className="py-1.5 font-semibold capitalize">{mc.crop_slug}</td>
+                            <td className="py-1.5 font-semibold">{cropTitle(mc.crop_slug, lang)}</td>
                             <td>{mc.season}</td>
                             <td>{mc.year}</td>
                             <td>{mc.yield_qtl_per_acre} qtl/ac</td>
@@ -551,7 +552,7 @@ export default function Dashboard() {
                     </p>
                   </div>
                 ) : (
-                  <p className="text-sm text-forest-950/70">No district crop benchmark records stored yet for {district}.</p>
+                  <p className="text-sm text-forest-950/70">{t("dash.noDistrictCrops")}</p>
                 )}
               </div>
             </section>

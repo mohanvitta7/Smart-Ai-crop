@@ -3,12 +3,6 @@ import HeroArt from "../components/HeroArt";
 import { useI18n } from "../lib/i18n";
 import { Notice, SdgBadges } from "../components/ui";
 
-const STEPS = [
-  ["Enter soil values", "Type in nitrogen, phosphorus, potassium and soil pH for your field."],
-  ["Add weather", "Fetch temperature and humidity automatically, or type the weather in yourself."],
-  ["Get the top 3 crops", "A Random Forest model ranks the crops that best match your conditions."],
-  ["Read the soil advice", "See low nutrients in plain language, with fertilizer types to discuss with an expert."],
-];
 const FEATURES = [
   ["Top 3 crop suggestions", "Scores come from the Random Forest’s predict_proba() vote shares for 22 crops."],
   ["Soil nutrient analysis", "Nitrogen, phosphorus, potassium and pH are checked against documented reference bands."],
@@ -30,11 +24,12 @@ export default function Home() {
           <h1 className="mt-3 text-5xl font-bold sm:text-7xl">SMART CROP</h1>
           <p className="mt-3 font-display text-xl text-wheat-400 sm:text-2xl">{t("home.tagline")}</p>
           <p className="mt-6 max-w-xl text-lg text-cream-100/90">
-            Tell us about your soil and the weather. SMART CROP suggests the three crops that fit best, flags nutrients that look low, and names the fertilizer types worth asking an expert about.
+            {t("home.heroDesc")}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/dashboard" className="btn-gold px-7 py-3 text-base">{t("home.ctaDashboard")}</Link>
             <Link to="/recommend" className="btn bg-white/15 px-7 py-3 text-base text-white hover:bg-white/25">{t("home.ctaStart")}</Link>
+            <Link to="/mandi-prices" className="btn bg-white/15 px-7 py-3 text-base text-white hover:bg-white/25">{t("home.ctaMandi")}</Link>
             <Link to="/about" className="btn bg-white/10 px-7 py-3 text-base text-white hover:bg-white/20">{t("home.ctaAbout")}</Link>
           </div>
         </div>
@@ -42,12 +37,16 @@ export default function Home() {
 
       <section className="mx-auto max-w-6xl px-4 py-16">
         <h2 className="text-3xl font-bold text-forest-900">{t("home.howTitle")}</h2>
-        <ol className="mt-8 grid gap-6 md:grid-cols-4">
-          {STEPS.map(([t, d], i) => (
-            <li key={t} className="relative">
+        <ol className="mt-8 grid gap-6 md:grid-cols-3">
+          {[
+            [t("home.step1Title"), t("home.step1Desc")],
+            [t("home.step2Title"), t("home.step2Desc")],
+            [t("home.step3Title"), t("home.step3Desc")],
+          ].map(([title, desc], i) => (
+            <li key={i} className="relative">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-forest-800 font-display text-lg font-bold text-white">{i + 1}</span>
-              <h3 className="mt-4 text-lg font-bold text-forest-900">{t}</h3>
-              <p className="mt-1 text-sm text-forest-950/70">{d}</p>
+              <h3 className="mt-4 text-lg font-bold text-forest-900">{title}</h3>
+              <p className="mt-1 text-sm text-forest-950/70">{desc}</p>
             </li>
           ))}
         </ol>

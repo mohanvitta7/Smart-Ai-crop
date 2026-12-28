@@ -4,7 +4,10 @@ import { Notice, PageHeader, fmtTime } from "../components/ui";
 import { MetricTile, QualityBadge } from "../components/QualityBadge";
 import type { DataSourceEntry } from "../types";
 
+import { useI18n } from "../lib/i18n";
+
 export default function DataSources() {
+  const { t } = useI18n();
   const [summary, setSummary] = useState<Record<string, number>>({});
   const [sources, setSources] = useState<DataSourceEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,8 +53,8 @@ export default function DataSources() {
   return (
     <>
       <PageHeader
-        title="Data Sources & Quality Transparency"
-        subtitle="Honest live connectivity status of every official Indian and global agricultural API powering SmartCrop across India."
+        title={t("src.title")}
+        subtitle={t("src.subtitle")}
       />
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">

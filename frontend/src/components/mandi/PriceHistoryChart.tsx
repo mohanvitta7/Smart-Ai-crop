@@ -66,7 +66,7 @@ export function PriceHistoryChart({
               value={market ?? ""}
               onChange={(e) => onMarketChange(e.target.value)}
             >
-              <option value="">All Markets</option>
+              <option value="">{t("mandi.allMarkets")}</option>
               {marketOptions.map((m) => (
                 <option key={m} value={m}>{m}</option>
               ))}
@@ -81,7 +81,7 @@ export function PriceHistoryChart({
                 aria-pressed={days === d}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${days === d ? "bg-forest-800 text-white" : "text-forest-900"}`}
               >
-                Last {d} Days
+                {t(`mandi.last${d}`)}
               </button>
             ))}
           </div>
@@ -91,46 +91,46 @@ export function PriceHistoryChart({
       {series.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 text-xs">
           <div className="rounded-xl bg-cream-100 p-3">
-            <span className="text-forest-950/60">Latest Modal Price</span>
+            <span className="text-forest-950/60">{t("mandi.latestModal")}</span>
             <p className="mt-1 text-base font-bold text-forest-900">
               {summary.latest_modal_price != null ? `₹${Number(summary.latest_modal_price).toLocaleString()}/qtl` : "—"}
             </p>
             <span className="text-[11px] text-forest-950/60">{summary.latest_date ?? "—"}</span>
           </div>
           <div className="rounded-xl bg-cream-100 p-3">
-            <span className="text-forest-950/60">Previous Available</span>
+            <span className="text-forest-950/60">{t("mandi.prevAvailable")}</span>
             <p className="mt-1 text-base font-bold text-forest-900">
               {summary.previous_modal_price != null ? `₹${Number(summary.previous_modal_price).toLocaleString()}/qtl` : "—"}
             </p>
             <span className="text-[11px] text-forest-950/60">{summary.previous_date ?? "N/A"}</span>
           </div>
           <div className="rounded-xl bg-cream-100 p-3">
-            <span className="text-forest-950/60">Price Change</span>
+            <span className="text-forest-950/60">{t("mandi.priceChange")}</span>
             <p className={`mt-1 text-base font-bold ${(summary.price_change_inr ?? 0) >= 0 ? "text-forest-800" : "text-alert-600"}`}>
               {summary.price_change_inr != null
                 ? `${summary.price_change_inr >= 0 ? "+" : ""}₹${summary.price_change_inr} (${summary.price_change_pct >= 0 ? "+" : ""}${summary.price_change_pct}%)`
                 : "—"}
             </p>
-            <span className="text-[11px] text-forest-950/60">Between latest &amp; previous</span>
+            <span className="text-[11px] text-forest-950/60">{summary.previous_date ?? "—"} → {summary.latest_date ?? "—"}</span>
           </div>
           <div className="rounded-xl bg-cream-100 p-3">
-            <span className="text-forest-950/60">Period High / Low</span>
+            <span className="text-forest-950/60">{t("mandi.periodHighLow")}</span>
             <p className="mt-1 text-base font-bold text-forest-900">
               ₹{summary.highest_modal_price ?? "—"} / ₹{summary.lowest_modal_price ?? "—"}
             </p>
             <span className="text-[11px] text-forest-950/60">{summary.highest_date ?? "—"} · {summary.lowest_date ?? "—"}</span>
           </div>
           <div className="rounded-xl bg-cream-100 p-3">
-            <span className="text-forest-950/60">Reporting Days</span>
-            <p className="mt-1 text-base font-bold text-forest-900">{summary.reporting_days ?? series.length} day(s)</p>
-            <span className="text-[11px] text-forest-950/60">Last {days} days window</span>
+            <span className="text-forest-950/60">{t("mandi.reportingDays")}</span>
+            <p className="mt-1 text-base font-bold text-forest-900">{summary.reporting_days ?? series.length}</p>
+            <span className="text-[11px] text-forest-950/60">{t(`mandi.last${days}`)}</span>
           </div>
         </div>
       )}
 
       {series.length === 0 ? (
         <p className="text-sm text-forest-950/70">
-          No historical mandi price data available for this crop and district during the selected period.
+          {t("mandi.noHistory")}
         </p>
       ) : (
         <div className="h-72">
@@ -141,9 +141,9 @@ export function PriceHistoryChart({
               <YAxis tick={{ fontSize: 11 }} unit="₹" width={55} />
               <Tooltip content={<CustomHistoryTooltip />} />
               <Legend />
-              <Line type="monotone" dataKey="modal_price" name="Modal Price" stroke={COLORS[0]} strokeWidth={2.5} dot={{ r: 3 }} connectNulls={false} />
-              <Line type="monotone" dataKey="min_price" name="Min Price" stroke={COLORS[1]} strokeDasharray="4 4" dot={false} connectNulls={false} />
-              <Line type="monotone" dataKey="max_price" name="Max Price" stroke={COLORS[2]} strokeDasharray="4 4" dot={false} connectNulls={false} />
+              <Line type="monotone" dataKey="modal_price" name={t("mandi.modalPrice")} stroke={COLORS[0]} strokeWidth={2.5} dot={{ r: 3 }} connectNulls={false} />
+              <Line type="monotone" dataKey="min_price" name={t("mandi.minPrice")} stroke={COLORS[1]} strokeDasharray="4 4" dot={false} connectNulls={false} />
+              <Line type="monotone" dataKey="max_price" name={t("mandi.maxPrice")} stroke={COLORS[2]} strokeDasharray="4 4" dot={false} connectNulls={false} />
               {!market && marketsIncluded.slice(0, 3).map((m, idx) => (
                 <Line key={m} type="monotone" dataKey={m} name={m} stroke={COLORS[(idx + 3) % COLORS.length]} strokeWidth={1.8} dot={{ r: 2 }} connectNulls={false} />
               ))}

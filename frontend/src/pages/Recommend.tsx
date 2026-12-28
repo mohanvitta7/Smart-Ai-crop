@@ -373,7 +373,7 @@ export default function Recommend() {
 
   return (
     <>
-      <PageHeader title={t("rec.title")} subtitle="Fill in your location, soil and weather. The result comes from the trained Random Forest model on the server.">
+      <PageHeader title={t("rec.title")} subtitle={t("rec.subtitle")}>
         <button type="button" className="btn-ghost" onClick={useSample}>{t("rec.sample")}</button>
       </PageHeader>
       <form onSubmit={submit} noValidate className="mx-auto grid max-w-6xl gap-6 px-4 py-8 lg:grid-cols-2">
@@ -381,31 +381,31 @@ export default function Recommend() {
         {isSample && <div className="lg:col-span-2"><Notice tone="warn" title="Sample data loaded">These are demonstration values chosen to show every feature, not measurements. Results will be marked as sample data.</Notice></div>}
 
         <section className="card lg:col-span-2 space-y-4">
-          <h2 className="text-xl font-bold text-forest-900">Location</h2>
+          <h2 className="text-xl font-bold text-forest-900">{t("rec.locationTitle")}</h2>
           <div>
-            <label className="label" htmlFor="country">Country</label>
+            <label className="label" htmlFor="country">{t("rec.country")}</label>
             <select id="country" className="field" value="India" disabled><option>India</option></select>
           </div>
           <div>
-            <label className="label" htmlFor="state">State (Andhra Pradesh &amp; Telangana)</label>
+            <label className="label" htmlFor="state">{t("rec.state")}</label>
             <select id="state" className="field" value={f.state} onChange={set("state")}>
               <option value="">Select state…</option>
               {states.map((state) => <option key={state.code} value={state.name}>{state.name}</option>)}
             </select>
           </div>
           <div>
-            <label className="label" htmlFor="district">District</label>
+            <label className="label" htmlFor="district">{t("rec.district")}</label>
             <input id="district" className="field" list="india-districts" value={f.district} onChange={set("district")} disabled={!f.state} placeholder={f.state ? "Search districts" : "Choose a state first"} autoComplete="address-level2" />
             <datalist id="india-districts">{list.map((district) => <option key={district.code} value={district.name} />)}</datalist>
           </div>
           <div>
-            <label className="label" htmlFor="subdistrict">Subdistrict / taluk (optional)</label>
+            <label className="label" htmlFor="subdistrict">{t("rec.subdistrict")}</label>
             <input id="subdistrict" className="field" list="india-subdistricts" value={f.subdistrict} onChange={set("subdistrict")} disabled={!f.district} placeholder={f.district ? "Search available subdistricts" : "Choose a district first"} />
             <datalist id="india-subdistricts">{subdistricts.map((subdistrict) => <option key={subdistrict.code} value={subdistrict.name} />)}</datalist>
             {subdistrictErr && <p className="hint">{subdistrictErr}</p>}
           </div>
           <div>
-            <label className="label" htmlFor="village">Village or town (optional)</label>
+            <label className="label" htmlFor="village">{t("rec.village")}</label>
             <input id="village" className="field" value={f.village} onChange={set("village")} placeholder="Search a village or town" maxLength={80} autoComplete="off" />
             <p className="hint">Search results use Open-Meteo geocoding. If no result is selected, weather is resolved from the entered place and official district.</p>
             {locationSearchErr && <p className="text-sm text-red-800" role="status">{locationSearchErr}</p>}
@@ -435,22 +435,22 @@ export default function Recommend() {
 
         <section className="card lg:col-span-2 space-y-5">
           <div>
-            <h2 className="text-xl font-bold text-forest-900">Field Conditions (Soil Type, Water &amp; Season)</h2>
-            <p className="hint">These practical field conditions are combined with the ML prediction to rank locally suitable crops.</p>
+            <h2 className="text-xl font-bold text-forest-900">{t("rec.fieldTitle")}</h2>
+            <p className="hint">{t("rec.fieldSubtitle")}</p>
           </div>
           <div className="grid gap-5 md:grid-cols-2">
             <div>
-              <label className="label" htmlFor="soil_type">Soil Type *</label>
+              <label className="label" htmlFor="soil_type">{t("rec.soilType")}</label>
               <select id="soil_type" className="field" value={soilType} onChange={(e) => setSoilType(e.target.value)} required>
-                <option value="">Select soil type…</option>
-                {SOIL_TYPES.map((st) => <option key={st} value={st}>{st}</option>)}
+                <option value="">{t("rec.selectSoilType")}</option>
+                {SOIL_TYPES.map((st) => <option key={st} value={st}>{t(`soilTypes.${st}`)}</option>)}
               </select>
-              <p className="hint">Choose &ldquo;Other / Don&rsquo;t Know&rdquo; if you are not sure of your soil type.</p>
+              <p className="hint">{t("rec.soilTypeHint")}</p>
             </div>
 
             <div>
-              <span className="label block">Growing Season *</span>
-              <div className="mt-1 space-y-2" role="radiogroup" aria-label="Growing Season">
+              <span className="label block">{t("rec.growingSeason")}</span>
+              <div className="mt-1 space-y-2" role="radiogroup" aria-label={t("rec.growingSeason")}>
                 {GROWING_SEASONS.map((season) => (
                   <label key={season} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition ${growingSeason === season ? "border-forest-700 bg-leaf-100 font-semibold text-forest-900" : "border-cream-300 bg-white text-forest-950"}`}>
                     <input
@@ -461,7 +461,7 @@ export default function Recommend() {
                       onChange={(e) => setGrowingSeason(e.target.value)}
                       className="h-4 w-4 accent-forest-700"
                     />
-                    <span>{season}</span>
+                    <span>{t(`seasons.${season}`)}</span>
                   </label>
                 ))}
               </div>
@@ -469,8 +469,8 @@ export default function Recommend() {
           </div>
 
           <div>
-            <span className="label block">Available Water Sources *</span>
-            <p className="hint mb-2">Select all irrigation or water sources available on your farm.</p>
+            <span className="label block">{t("rec.waterSources")}</span>
+            <p className="hint mb-2">{t("rec.waterSourcesHint")}</p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {WATER_SOURCES.map((source) => {
                 const checked = waterSources.includes(source);
@@ -483,14 +483,14 @@ export default function Recommend() {
                       onChange={() => setWaterSources((prev) => prev.includes(source) ? prev.filter((item) => item !== source) : [...prev, source])}
                       className="h-4 w-4 rounded accent-forest-700"
                     />
-                    <span>{source}</span>
+                    <span>{t(`waterSources.${source}`)}</span>
                   </label>
                 );
               })}
             </div>
             <div className="mt-4 grid gap-4 md:grid-cols-3">
               <div>
-                <label className="label" htmlFor="water_availability">Water availability (optional)</label>
+                <label className="label" htmlFor="water_availability">{t("rec.waterAvailability")}</label>
                 <select id="water_availability" className="field" value={waterAvailability} onChange={(e) => setWaterAvailability(e.target.value)}>
                   <option value="">Not specified</option>
                   <option value="Year-round assured">Year-round assured</option>
@@ -499,7 +499,7 @@ export default function Recommend() {
                 </select>
               </div>
               <div>
-                <label className="label" htmlFor="irrigation_frequency">Irrigation frequency (optional)</label>
+                <label className="label" htmlFor="irrigation_frequency">{t("rec.irrigationFreq")}</label>
                 <select id="irrigation_frequency" className="field" value={irrigationFrequency} onChange={(e) => setIrrigationFrequency(e.target.value)}>
                   <option value="">Not specified</option>
                   <option value="Regular (weekly or on-demand)">Regular (weekly or on-demand)</option>
@@ -515,7 +515,7 @@ export default function Recommend() {
                     onChange={(e) => setSeasonalWaterShortage(e.target.checked)}
                     className="h-4 w-4 rounded accent-forest-700"
                   />
-                  <span>Seasonal groundwater / canal shortage occurs</span>
+                  <span>{t("rec.waterShortage")}</span>
                 </label>
               </div>
             </div>
@@ -523,9 +523,9 @@ export default function Recommend() {
         </section>
 
         <section className="card lg:col-span-2 space-y-4">
-          <h2 className="text-xl font-bold text-forest-900">Soil information</h2>
+          <h2 className="text-xl font-bold text-forest-900">{t("rec.soilInfoTitle")}</h2>
           <div>
-            <label className="label" htmlFor="soil-source">Soil value source</label>
+            <label className="label" htmlFor="soil-source">{t("rec.soilSource")}</label>
             <select id="soil-source" className="field" value={soilSource} onChange={(e) => setSoilSource(e.target.value as SoilSource)}>
               <option value="manual_entry">Manually entered</option>
               <option value="lab_measured">Measured by soil lab / report</option>
@@ -534,17 +534,17 @@ export default function Recommend() {
             <p className="hint">This records your declared source only; the app does not verify or retrieve soil measurements.</p>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <div><label className="label" htmlFor="N">Nitrogen (N)</label><input id="N" {...num("N")} /></div>
-            <div><label className="label" htmlFor="P">Phosphorus (P)</label><input id="P" {...num("P")} /></div>
-            <div><label className="label" htmlFor="K">Potassium (K)</label><input id="K" {...num("K")} /></div>
-            <div><label className="label" htmlFor="ph">Soil pH</label><input id="ph" {...num("ph", "0.1")} /></div>
+            <div><label className="label" htmlFor="N">{t("rec.nitrogen")}</label><input id="N" {...num("N")} /></div>
+            <div><label className="label" htmlFor="P">{t("rec.phosphorus")}</label><input id="P" {...num("P")} /></div>
+            <div><label className="label" htmlFor="K">{t("rec.potassium")}</label><input id="K" {...num("K")} /></div>
+            <div><label className="label" htmlFor="ph">{t("rec.ph")}</label><input id="ph" {...num("ph", "0.1")} /></div>
           </div>
           <p className="hint">N, P and K use the same scale as the training dataset (roughly 0–140, 5–145 and 5–205). They are not kg/ha values from a Soil Health Card.</p>
         </section>
 
         <section className="card space-y-4 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-bold text-forest-900">Weather information</h2>
+            <h2 className="text-xl font-bold text-forest-900">{t("rec.weatherTitle")}</h2>
             <div className="inline-flex rounded-xl bg-cream-100 p-1" role="group" aria-label="Weather mode">
               {(["automatic", "manual"] as Mode[]).map((m) => (
                 <button key={m} type="button" aria-pressed={mode === m} onClick={() => {
@@ -552,7 +552,7 @@ export default function Recommend() {
                   setMode(m);
                 }}
                   className={`rounded-lg px-4 py-2 text-sm font-semibold ${mode === m ? "bg-forest-800 text-white" : "text-forest-900"}`}>
-                  {m === "automatic" ? "Automatic weather" : "Manual weather"}
+                  {m === "automatic" ? t("rec.autoWeather") : t("rec.manualWeather")}
                 </button>
               ))}
             </div>
@@ -629,24 +629,24 @@ export default function Recommend() {
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="label" htmlFor="temperature">Temperature (°C)</label>
+              <label className="label" htmlFor="temperature">{t("rec.temperature")}</label>
               <input id="temperature" {...num("temperature")} value={autoLocked ? String(weather?.temperature_c ?? "") : f.temperature} readOnly={autoLocked} placeholder={autoLocked ? "Fetched automatically" : ""} />
             </div>
             <div>
-              <label className="label" htmlFor="humidity">Humidity (%)</label>
+              <label className="label" htmlFor="humidity">{t("rec.humidity")}</label>
               <input id="humidity" {...num("humidity")} value={autoLocked ? String(weather?.humidity_pct ?? "") : f.humidity} readOnly={autoLocked} placeholder={autoLocked ? "Fetched automatically" : ""} />
             </div>
             <div>
               <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                <label className="label mb-0" htmlFor="rainfall">Rainfall (mm)</label>
+                <label className="label mb-0" htmlFor="rainfall">{t("rec.rainfall")}</label>
                 <div className="inline-flex rounded-lg bg-cream-100 p-0.5 text-xs" role="group" aria-label="Rainfall input mode">
                   <button type="button" aria-pressed={rainfallMode === "manual"} onClick={() => setRainfallMode("manual")}
                     className={`rounded-md px-2 py-1 font-semibold ${rainfallMode === "manual" ? "bg-forest-800 text-white" : "text-forest-900"}`}>
-                    Manual (Preferable)
+                    {t("rec.rainManual")}
                   </button>
                   <button type="button" aria-pressed={rainfallMode === "automatic"} onClick={() => setRainfallMode("automatic")}
                     className={`rounded-md px-2 py-1 font-semibold ${rainfallMode === "automatic" ? "bg-forest-800 text-white" : "text-forest-900"}`}>
-                    Fetch auto
+                    {t("rec.rainAuto")}
                   </button>
                 </div>
               </div>
@@ -668,8 +668,8 @@ export default function Recommend() {
               )}
             </div>
           </div>
-          <Notice tone="warn" title="Rainfall input: manual entry is preferable">
-            <p>It is preferable to enter rainfall manually. The Kaggle training data does not state the period its rainfall values cover, so a live weather-API figure (current, 7-day past, or 7-day forecast precipitation) may not match the model’s expected seasonal scale. You can use <strong>Fetch auto</strong> to populate the API’s available precipitation in mm, or enter your expected seasonal rainfall manually.</p>
+          <Notice tone="warn" title={t("rec.rainNoticeTitle")}>
+            <p>{t("rec.rainNoticeBody")}</p>
           </Notice>
         </section>
 
@@ -681,7 +681,7 @@ export default function Recommend() {
           </div>
         )}
         <div className="lg:col-span-2 flex flex-wrap items-center gap-4">
-          <button type="submit" className="btn-primary px-8 py-3 text-base" disabled={submitting}>{submitting ? "Analysing…" : t("rec.submit")}</button>
+          <button type="submit" className="btn-primary px-8 py-3 text-base" disabled={submitting}>{submitting ? t("rec.submitting") : t("rec.submit")}</button>
           <button type="button" className="btn-ghost" onClick={() => {
             setF(EMPTY);
             setSoilType("");

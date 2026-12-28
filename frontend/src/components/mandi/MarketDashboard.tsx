@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { mandiApi } from "../../lib/api";
+import { useI18n } from "../../lib/i18n";
+import { cropTitle } from "../../lib/cropMeta";
 import { Notice } from "../ui";
 import { MarketFreshness } from "./MarketFreshness";
 import { MarketFilters } from "./MarketFilters";
@@ -11,7 +12,10 @@ import { MarketComparison } from "./MarketComparison";
 import { TransportProfitCalculator } from "./TransportProfitCalculator";
 import type { CommodityOption } from "./CropSelector";
 
+import { mandiApi } from "../../lib/api";
+
 export function MarketDashboard() {
+  const { t, lang } = useI18n();
   const [states, setStates] = useState<{ code: number; name: string; price_record_count: number }[]>([]);
   const [districts, setDistricts] = useState<{ code: number | null; name: string; price_record_count: number }[]>([]);
   const [cities, setCities] = useState<string[]>([]);
@@ -129,13 +133,13 @@ export function MarketDashboard() {
     <div className="mx-auto max-w-6xl space-y-6 overflow-x-hidden px-4 py-8">
       <MarketFreshness sync={sync} />
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-forest-950/60">Quick Crops:</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-forest-950/60">{t("mandi.quickCrops")}</span>
         <button
           type="button"
           onClick={() => { setCommodity(""); setVariety(""); setGrade(""); setPage(1); }}
           className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${!commodity ? "border-forest-800 bg-forest-800 text-white" : "border-cream-200 bg-white text-forest-900 hover:bg-leaf-100"}`}
         >
-          All
+          {t("mandi.all")}
         </button>
         {quickCrops.map((c) => (
           <button
@@ -144,7 +148,7 @@ export function MarketDashboard() {
             onClick={() => { setCommodity(c); setVariety(""); setGrade(""); setPage(1); }}
             className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${commodity.toLowerCase() === c.toLowerCase() ? "border-forest-800 bg-forest-800 text-white" : "border-cream-200 bg-white text-forest-900 hover:bg-leaf-100"}`}
           >
-            {c}
+            {cropTitle(c === "Paddy" ? "rice" : c === "Bengal Gram" ? "chickpea" : c, lang)}
           </button>
         ))}
       </div>
@@ -181,25 +185,25 @@ export function MarketDashboard() {
         onSortChange={setSortBy}
         onReset={reset}
       />
-      <Notice tone="info" title="Wholesale Mandi Price Note">
-        <p>These prices are wholesale mandi prices. The actual price received by a farmer may vary depending on crop quality, variety, grade, transportation, commission and other market charges.</p>
+      <Notice tone="info" title={t("mandi.wholesaleNoteTitle")}>
+        <p>{t("mandi.wholesaleNote")}</p>
       </Notice>
       {maxModal != null && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="card !p-4 border-leaf-200 bg-leaf-100/35">
-            <span className="text-xs font-semibold text-forest-950/60">Highest Modal Price</span>
+            <span className="text-xs font-semibold text-forest-950/60">{t("mandi.highestModal")}</span>
             <p className="mt-1 text-2xl font-bold text-forest-900">₹{maxModal.toLocaleString()}<span className="text-xs font-normal text-forest-950/65"> /qtl</span></p>
           </div>
           <div className="card !p-4">
-            <span className="text-xs font-semibold text-forest-950/60">Lowest Modal Price</span>
+            <span className="text-xs font-semibold text-forest-950/60">{t("mandi.lowestModal")}</span>
             <p className="mt-1 text-2xl font-bold text-bark-600">₹{minModal?.toLocaleString() ?? "—"}<span className="text-xs font-normal text-forest-950/65"> /qtl</span></p>
           </div>
           <div className="card !p-4">
-            <span className="text-xs font-semibold text-forest-950/60">{district ? `${district} Market Price` : "Selected District Price"}</span>
-            <p className="mt-1 text-2xl font-bold text-forest-800">{localModal != null ? `₹${localModal.toLocaleString()}` : "Select district"}<span className="text-xs font-normal text-forest-950/65">{localModal != null ? " /qtl" : ""}</span></p>
+            <span className="text-xs font-semibold text-forest-950/60">{district ? `${district}` : t("mandi.districtPrice")}</span>
+            <p className="mt-1 text-2xl font-bold text-forest-800">{localModal != null ? `₹${localModal.toLocaleString()}` : "—"}<span className="text-xs font-normal text-forest-950/65">{localModal != null ? " /qtl" : ""}</span></p>
           </div>
           <div className="card !p-4">
-            <span className="text-xs font-semibold text-forest-950/60">Spread vs Highest Mandi</span>
+            <span className="text-xs font-semibold text-forest-950/60">{t("mandi.priceSpread")}</span>
             <p className="mt-1 text-2xl font-bold text-forest-900">{priceDiff != null ? `₹${priceDiff.toLocaleString()}` : "—"}<span className="text-xs font-normal text-forest-950/65">{priceDiff != null ? " /qtl" : ""}</span></p>
           </div>
         </div>
@@ -226,8 +230,8 @@ export function MarketDashboard() {
         </section>
       )}
       {!loading && items.length === 0 && (
-        <Notice tone="warn" title="No price records found">
-          <p>No verified mandi price information is currently available for this crop and location.</p>
+        <Notice tone="warn" title={t("mandi.noRecords")}>
+          <p>{t("mandi.noRecords")}</p>
         </Notice>
       )}
       <CurrentPriceTable data={prices} loading={loading} page={page} onPageChange={setPage} />
