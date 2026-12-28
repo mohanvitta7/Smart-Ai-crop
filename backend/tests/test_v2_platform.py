@@ -27,8 +27,8 @@ def test_v2_health_and_sources():
     s = client.get("/api/v2/sources")
     assert s.status_code == 200
     ids = {item["id"] for item in s.json()["sources"]}
-    assert {"open-meteo-forecast", "nasa-power", "isric-soilgrids", "openweather", "met-no", "ap-des-soil", "tgdps", "soil-health-card", "nrsc-bhuvan", "agmarknet-data-gov-in"}.issubset(ids)
-    assert {"imd", "apsdma", "krishi-dss"}.isdisjoint(ids)
+    assert {"open-meteo-forecast", "nasa-power", "isric-soilgrids", "openweather", "met-no", "ap-des-soil", "nrsc-bhuvan", "agmarknet-data-gov-in"}.issubset(ids)
+    assert {"imd", "apsdma", "krishi-dss", "tgdps", "soil-health-card"}.isdisjoint(ids)
 
 
 def test_ap_and_ts_all_districts_have_verified_coordinates():
