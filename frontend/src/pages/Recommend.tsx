@@ -25,6 +25,16 @@ const LIMITS: Record<string, [string, number, number]> = {
   temperature: ["Temperature (°C)", -10, 60], humidity: ["Humidity (%)", 0, 100], rainfall: ["Rainfall (mm)", 0, 3000],
 };
 
+function extractAutoRainfall(weather: WeatherResult | null): { value: number | null; label: string | null } {
+  if (!weather) return { value: null, label: null };
+  const ref = weather.reference_precipitation;
+  if (ref.past_7_days_mm != null) return { value: ref.past_7_days_mm, label: "Past 7 days precipitation" };
+  if (ref.today_and_next_6_days_forecast_mm != null) return { value: ref.today_and_next_6_days_forecast_mm, label: "7-day forecast precipitation" };
+  if (ref.current_precipitation_mm != null) return { value: ref.current_precipitation_mm, label: "Current precipitation" };
+  if (ref.current_hour_mm != null) return { value: ref.current_hour_mm, label: "Current hour precipitation" };
+  return { value: null, label: null };
+}
+
 export default function Recommend() {
   const { t } = useI18n();
   const nav = useNavigate();
@@ -37,6 +47,7 @@ export default function Recommend() {
   const [subdistrictErr, setSubdistrictErr] = useState<string | null>(null);
   const [f, setF] = useState<Form>(EMPTY);
   const [mode, setMode] = useState<Mode>("automatic");
+  const [rainfallMode, setRainfallMode] = useState<Mode>("manual");
   const [provider, setProvider] = useState("open-meteo");
   const [weather, setWeather] = useState<WeatherResult | null>(null);
   const [weatherCoordinates, setWeatherCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
@@ -169,6 +180,7 @@ export default function Recommend() {
   const useSample = () => {
     setF({ ...EMPTY, ...SAMPLE });
     setMode("manual");
+    setRainfallMode("manual");
     setWeatherCoordinates(null);
     setCoordinateSource(null);
     setSearchEnabled(false);
@@ -252,17 +264,29 @@ export default function Recommend() {
     }, { enableHighAccuracy: false, maximumAge: 60_000, timeout: 10_000 });
   };
 
+  const autoRainfall = extractAutoRainfall(weather);
+
   const validate = (): string[] => {
     const out: string[] = [];
-    const values = mode === "automatic" && weather
-      ? { ...f, temperature: String(weather.temperature_c), humidity: String(weather.humidity_pct) }
-      : f;
+    const values = {
+      ...f,
+      ...(mode === "automatic" && weather
+        ? { temperature: String(weather.temperature_c), humidity: String(weather.humidity_pct) }
+        : {}),
+      ...(rainfallMode === "automatic"
+        ? { rainfall: autoRainfall.value != null ? String(autoRainfall.value) : "" }
+        : {}),
+    };
     for (const [key, [label, lo, hi]] of Object.entries(LIMITS)) {
+      if (key === "rainfall" && rainfallMode === "automatic" && autoRainfall.value == null) continue;
       const raw = values[key as keyof Form].trim();
       const v = Number(raw);
       if (raw === "" || Number.isNaN(v) || v < lo || v > hi) out.push(`${label} must be a number between ${lo} and ${hi}.`);
     }
     if (mode === "automatic" && !weather) out.push("Fetch the weather first, or switch to manual weather entry.");
+    if (rainfallMode === "automatic" && autoRainfall.value == null) {
+      out.push("Fetch weather first to auto-fill rainfall (or switch rainfall to manual entry).");
+    }
     if (mode === "automatic" && !weatherCoordinates && (!f.state || !f.district)) out.push("Choose a state and district, or use browser location for automatic weather.");
     return out;
   };
@@ -281,7 +305,9 @@ export default function Recommend() {
     try {
       const result = await api.recommend({
         N: Number(f.N), P: Number(f.P), K: Number(f.K), ph: Number(f.ph),
-        temperature: weatherInput.temperature, humidity: weatherInput.humidity, rainfall: Number(f.rainfall),
+        temperature: weatherInput.temperature,
+        humidity: weatherInput.humidity,
+        rainfall: rainfallMode === "automatic" && autoRainfall.value != null ? autoRainfall.value : Number(f.rainfall),
         state: f.state || null, district: f.district || null, subdistrict: f.subdistrict || null, village: f.village.trim() || null,
         soil_source: soilSource,
         weather_source: weatherInput.weather_source, is_sample_data: isSample,
@@ -476,12 +502,39 @@ export default function Recommend() {
               <input id="humidity" {...num("humidity")} value={autoLocked ? String(weather?.humidity_pct ?? "") : f.humidity} readOnly={autoLocked} placeholder={autoLocked ? "Fetched automatically" : ""} />
             </div>
             <div>
-              <label className="label" htmlFor="rainfall">Rainfall (mm)</label>
-              <input id="rainfall" {...num("rainfall")} />
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <label className="label mb-0" htmlFor="rainfall">Rainfall (mm)</label>
+                <div className="inline-flex rounded-lg bg-cream-100 p-0.5 text-xs" role="group" aria-label="Rainfall input mode">
+                  <button type="button" aria-pressed={rainfallMode === "manual"} onClick={() => setRainfallMode("manual")}
+                    className={`rounded-md px-2 py-1 font-semibold ${rainfallMode === "manual" ? "bg-forest-800 text-white" : "text-forest-900"}`}>
+                    Manual (Preferable)
+                  </button>
+                  <button type="button" aria-pressed={rainfallMode === "automatic"} onClick={() => setRainfallMode("automatic")}
+                    className={`rounded-md px-2 py-1 font-semibold ${rainfallMode === "automatic" ? "bg-forest-800 text-white" : "text-forest-900"}`}>
+                    Fetch auto
+                  </button>
+                </div>
+              </div>
+              <input
+                id="rainfall"
+                {...num("rainfall")}
+                value={rainfallMode === "automatic" ? (autoRainfall.value != null ? String(autoRainfall.value) : "") : f.rainfall}
+                readOnly={rainfallMode === "automatic"}
+                placeholder={rainfallMode === "automatic" ? "Fetch weather first" : "e.g. 120"}
+              />
+              {rainfallMode === "automatic" && (
+                <p className="hint mt-1">
+                  {autoRainfall.value != null
+                    ? `Auto-filled from ${autoRainfall.label}: ${autoRainfall.value} mm`
+                    : mode === "manual"
+                      ? "Switch Weather information to Automatic and fetch weather to populate rainfall."
+                      : "Click Fetch weather above to populate available API precipitation."}
+                </p>
+              )}
             </div>
           </div>
-          <Notice tone="warn" title="Why rainfall is always typed in">
-            <p>The Kaggle training data does not state the period its rainfall values cover, so a live weather-API figure cannot be matched to it. Enter the rainfall value you want the model to use. In automatic mode, the API’s precipitation is shown above for reference only.</p>
+          <Notice tone="warn" title="Rainfall input: manual entry is preferable">
+            <p>It is preferable to enter rainfall manually. The Kaggle training data does not state the period its rainfall values cover, so a live weather-API figure (current, 7-day past, or 7-day forecast precipitation) may not match the model’s expected seasonal scale. You can use <strong>Fetch auto</strong> to populate the API’s available precipitation in mm, or enter your expected seasonal rainfall manually.</p>
           </Notice>
         </section>
 
