@@ -17,6 +17,34 @@ import type {
 import { buildWeatherInput, WeatherRequestTracker } from "../lib/weatherState.js";
 
 type Mode = "automatic" | "manual";
+const SOIL_TYPES = [
+  "Black Soil",
+  "Red Soil",
+  "Sandy Soil",
+  "Sandy Loam",
+  "Clay Soil",
+  "Alluvial Soil",
+  "Laterite Soil",
+  "Mixed Soil",
+  "Other / Don't Know",
+] as const;
+
+const WATER_SOURCES = [
+  "Borewell",
+  "Open Well",
+  "Canal Irrigation",
+  "River / Lift Irrigation",
+  "Farm Pond / Tank",
+  "Rainwater Only",
+  "Other",
+] as const;
+
+const GROWING_SEASONS = [
+  "Kharif (June – October)",
+  "Rabi (November – February)",
+  "Summer (March – May)",
+] as const;
+
 const EMPTY = { state: "", district: "", subdistrict: "", village: "", N: "", P: "", K: "", ph: "", temperature: "", humidity: "", rainfall: "" };
 type Form = typeof EMPTY;
 
@@ -46,6 +74,9 @@ export default function Recommend() {
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [subdistrictErr, setSubdistrictErr] = useState<string | null>(null);
   const [f, setF] = useState<Form>(EMPTY);
+  const [soilType, setSoilType] = useState("");
+  const [waterSources, setWaterSources] = useState<string[]>([]);
+  const [growingSeason, setGrowingSeason] = useState("");
   const [mode, setMode] = useState<Mode>("automatic");
   const [rainfallMode, setRainfallMode] = useState<Mode>("manual");
   const [provider, setProvider] = useState("open-meteo");
@@ -179,6 +210,9 @@ export default function Recommend() {
 
   const useSample = () => {
     setF({ ...EMPTY, ...SAMPLE });
+    setSoilType("Black Soil");
+    setWaterSources(["Borewell"]);
+    setGrowingSeason("Kharif (June – October)");
     setMode("manual");
     setRainfallMode("manual");
     setWeatherCoordinates(null);
@@ -277,6 +311,9 @@ export default function Recommend() {
         ? { rainfall: autoRainfall.value != null ? String(autoRainfall.value) : "" }
         : {}),
     };
+    if (!soilType) out.push("Select a Soil Type (choose 'Other / Don't Know' if unsure).");
+    if (waterSources.length === 0) out.push("Select at least one Available Water Source.");
+    if (!growingSeason) out.push("Select a Growing Season.");
     for (const [key, [label, lo, hi]] of Object.entries(LIMITS)) {
       if (key === "rainfall" && rainfallMode === "automatic" && autoRainfall.value == null) continue;
       const raw = values[key as keyof Form].trim();
@@ -309,6 +346,9 @@ export default function Recommend() {
         humidity: weatherInput.humidity,
         rainfall: rainfallMode === "automatic" && autoRainfall.value != null ? autoRainfall.value : Number(f.rainfall),
         state: f.state || null, district: f.district || null, subdistrict: f.subdistrict || null, village: f.village.trim() || null,
+        soil_type: soilType,
+        water_sources: waterSources,
+        growing_season: growingSeason,
         soil_source: soilSource,
         weather_source: weatherInput.weather_source, is_sample_data: isSample,
       });
@@ -385,6 +425,64 @@ export default function Recommend() {
             Selected: {[f.village, f.subdistrict, f.district, f.state, "India"].filter(Boolean).join(", ")}
             {coordinateSource === "search" && " · Coordinates from selected search result"}
           </p>
+        </section>
+
+        <section className="card lg:col-span-2 space-y-5">
+          <div>
+            <h2 className="text-xl font-bold text-forest-900">Field Conditions (Soil Type, Water &amp; Season)</h2>
+            <p className="hint">These practical field conditions are combined with the ML prediction to rank locally suitable crops.</p>
+          </div>
+          <div className="grid gap-5 md:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="soil_type">Soil Type *</label>
+              <select id="soil_type" className="field" value={soilType} onChange={(e) => setSoilType(e.target.value)} required>
+                <option value="">Select soil type…</option>
+                {SOIL_TYPES.map((st) => <option key={st} value={st}>{st}</option>)}
+              </select>
+              <p className="hint">Choose &ldquo;Other / Don&rsquo;t Know&rdquo; if you are not sure of your soil type.</p>
+            </div>
+
+            <div>
+              <span className="label block">Growing Season *</span>
+              <div className="mt-1 space-y-2" role="radiogroup" aria-label="Growing Season">
+                {GROWING_SEASONS.map((season) => (
+                  <label key={season} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition ${growingSeason === season ? "border-forest-700 bg-leaf-100 font-semibold text-forest-900" : "border-cream-300 bg-white text-forest-950"}`}>
+                    <input
+                      type="radio"
+                      name="growing_season"
+                      value={season}
+                      checked={growingSeason === season}
+                      onChange={(e) => setGrowingSeason(e.target.value)}
+                      className="h-4 w-4 accent-forest-700"
+                    />
+                    <span>{season}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <span className="label block">Available Water Sources *</span>
+            <p className="hint mb-2">Select all irrigation or water sources available on your farm.</p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {WATER_SOURCES.map((source) => {
+                const checked = waterSources.includes(source);
+                return (
+                  <label key={source} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition ${checked ? "border-forest-700 bg-leaf-100 font-semibold text-forest-900" : "border-cream-300 bg-white text-forest-950"}`}>
+                    <input
+                      type="checkbox"
+                      value={source}
+                      checked={checked}
+                      onChange={() => setWaterSources((prev) => prev.includes(source) ? prev.filter((item) => item !== source) : [...prev, source])}
+                      className="h-4 w-4 rounded accent-forest-700"
+                    />
+                    <span>{source}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
         </section>
 
         <section className="card space-y-4">
@@ -549,6 +647,9 @@ export default function Recommend() {
           <button type="submit" className="btn-primary px-8 py-3 text-base" disabled={submitting}>{submitting ? "Analysing…" : t("rec.submit")}</button>
           <button type="button" className="btn-ghost" onClick={() => {
             setF(EMPTY);
+            setSoilType("");
+            setWaterSources([]);
+            setGrowingSeason("");
             setWeatherCoordinates(null);
             setCoordinateSource(null);
             setSearchEnabled(false);

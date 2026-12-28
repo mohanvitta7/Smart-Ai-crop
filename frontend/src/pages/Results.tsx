@@ -13,7 +13,11 @@ export default function Results() {
   if (!r) return <><PageHeader title="Results" /><EmptyResult /></>;
 
   const top = r.recommendations;
-  const cropChart = top.map((x) => ({ name: cropTitle(x.crop), score: x.score_percent }));
+  const cropChart = top.map((x) => ({
+    name: cropTitle(x.crop),
+    score: x.suitability_score_pct ?? x.score_percent,
+    mlScore: x.ml_confidence_pct ?? x.score_percent,
+  }));
   const soilChart = r.soil_analysis.parameters.map((p) => ({ name: p.label.replace(/ \(.\)/, ""), percent: p.percent, status: p.status, label: p.status_label, value: p.value }));
   const loc = [r.location.village, r.location.subdistrict, r.location.district, r.location.state].filter(Boolean).join(", ");
   const ws = r.weather_source;
@@ -46,14 +50,28 @@ export default function Results() {
 
         <Notice tone="warn" title="How to read the scores">
           <p>{r.model.score_note}</p>
-          <p>The model learned from a generic benchmark dataset and has not been validated for nationwide agricultural recommendations.</p>
+          <p><strong>ML Confidence</strong> is the Random Forest vote share from NPK, pH, temperature, humidity, and rainfall. <strong>Agricultural Suitability</strong> combines ML confidence with your selected Soil Type, Available Water Sources, Growing Season, and regional cultivation data.</p>
         </Notice>
+        {r.farm_conditions && (r.farm_conditions.soil_type || r.farm_conditions.growing_season || r.farm_conditions.water_sources?.length > 0) && (
+          <div className="card !p-4">
+            <p className="text-sm font-semibold text-forest-900">Selected Field Conditions</p>
+            <div className="mt-2 flex flex-wrap gap-3 text-sm text-forest-950/80">
+              {r.farm_conditions.soil_type && <span className="rounded-lg bg-cream-100 px-3 py-1"><strong>Soil Type:</strong> {r.farm_conditions.soil_type}</span>}
+              {r.farm_conditions.growing_season && <span className="rounded-lg bg-cream-100 px-3 py-1"><strong>Season:</strong> {r.farm_conditions.growing_season}</span>}
+              {r.farm_conditions.water_sources?.length > 0 && <span className="rounded-lg bg-cream-100 px-3 py-1"><strong>Water Sources:</strong> {r.farm_conditions.water_sources.join(", ")}</span>}
+            </div>
+          </div>
+        )}
         {r.warnings.length > 0 && <Notice tone="error" title="Input outside the training data">{r.warnings.map((w) => <p key={w}>{w}</p>)}</Notice>}
 
         <section className="grid gap-6 lg:grid-cols-5">
           <div className="space-y-4 lg:col-span-3">
             <h2 className="text-2xl font-bold text-forest-900">Top 3 recommended crops</h2>
-            {top.map((x) => (
+            {top.map((x) => {
+              const suitPct = x.suitability_score_pct ?? x.score_percent;
+              const mlPct = x.ml_confidence_pct ?? x.score_percent;
+              const compatTone = (st?: string) => st === "High" ? "low" : st === "Low" ? "high" : "medium";
+              return (
               <article key={x.crop} className="card">
                 <div className="flex items-center gap-4">
                   <CropImage crop={x.crop} />
@@ -61,15 +79,51 @@ export default function Results() {
                     <p className="text-sm text-forest-950/60">Rank {x.rank}</p>
                     <h3 className="text-2xl font-bold text-forest-900">{cropTitle(x.crop)}</h3>
                     <div className="mt-2 flex items-center gap-3">
-                      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-cream-200" role="img" aria-label={`Model score ${x.score_percent}%`}>
-                        <div className="h-full rounded-full" style={{ width: `${x.score_percent}%`, background: RANK_COLORS[x.rank - 1] }} />
+                      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-cream-200" role="img" aria-label={`Suitability score ${suitPct}%`}>
+                        <div className="h-full rounded-full" style={{ width: `${suitPct}%`, background: RANK_COLORS[x.rank - 1] }} />
                       </div>
-                      <span className="w-14 text-right text-sm font-bold">{x.score_percent}%</span>
+                      <span className="w-14 text-right text-sm font-bold">{suitPct}%</span>
                     </div>
-                    <p className="hint">Model score (vote share)</p>
+                    <p className="hint">Agricultural suitability score · ML model confidence: <strong>{mlPct}%</strong></p>
                   </div>
                 </div>
-                <p className="mt-4 text-sm text-forest-950/80">{x.explanation.summary}</p>
+                {(x.soil_compatibility || x.water_compatibility || x.season_compatibility) && (
+                  <div className="mt-4 grid gap-2 sm:grid-cols-3 text-xs">
+                    {x.soil_compatibility && (
+                      <div className="rounded-lg bg-cream-100 p-2.5">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-semibold text-forest-900">Soil</span>
+                          <StatusPill status={compatTone(x.soil_compatibility.status)} label={x.soil_compatibility.status} />
+                        </div>
+                        <p className="mt-1 text-forest-950/75">{x.soil_compatibility.note}</p>
+                      </div>
+                    )}
+                    {x.water_compatibility && (
+                      <div className="rounded-lg bg-cream-100 p-2.5">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-semibold text-forest-900">Water</span>
+                          <StatusPill status={compatTone(x.water_compatibility.status)} label={x.water_compatibility.status} />
+                        </div>
+                        <p className="mt-1 text-forest-950/75">{x.water_compatibility.note}</p>
+                      </div>
+                    )}
+                    {x.season_compatibility && (
+                      <div className="rounded-lg bg-cream-100 p-2.5">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-semibold text-forest-900">Season</span>
+                          <StatusPill status={compatTone(x.season_compatibility.status)} label={x.season_compatibility.status} />
+                        </div>
+                        <p className="mt-1 text-forest-950/75">{x.season_compatibility.note}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+                <p className="mt-4 text-sm text-forest-950/85">{x.recommendation_reason ?? x.explanation.summary}</p>
+                {x.limitations && x.limitations.length > 0 && (
+                  <ul className="mt-2 list-disc pl-5 text-xs text-amber-900">
+                    {x.limitations.map((lim) => <li key={lim}>{lim}</li>)}
+                  </ul>
+                )}
                 <details className="mt-3 text-sm">
                   <summary className="cursor-pointer font-semibold text-forest-800">Compare your inputs with {cropTitle(x.crop)} in the dataset</summary>
                   <div className="mt-2 overflow-x-auto">
@@ -89,10 +143,11 @@ export default function Results() {
                   <p className="hint">Typical range = 10th to 90th percentile of {cropTitle(x.crop)} rows in the training dataset.</p>
                 </details>
               </article>
-            ))}
+              );
+            })}
           </div>
           <div className="card lg:col-span-2 lg:self-start">
-            <h2 className="text-xl font-bold text-forest-900">Model scores</h2>
+            <h2 className="text-xl font-bold text-forest-900">Suitability scores</h2>
             <div className="mt-3 h-56" aria-label="Bar chart of the top 3 model scores">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={cropChart} layout="vertical" margin={{ left: 8, right: 40 }}>

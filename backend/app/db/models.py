@@ -526,3 +526,28 @@ class SyncRunReport(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+
+class RecommendationLog(Base):
+    """Persisted crop recommendation requests and selected farm conditions."""
+    __tablename__ = "recommendation_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    state_name: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
+    district_name: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
+    subdistrict_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    village_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    soil_type: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    water_sources_json: Mapped[list] = mapped_column(JSON, default=list)
+    growing_season: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    n_val: Mapped[float] = mapped_column(Float, nullable=False)
+    p_val: Mapped[float] = mapped_column(Float, nullable=False)
+    k_val: Mapped[float] = mapped_column(Float, nullable=False)
+    ph_val: Mapped[float] = mapped_column(Float, nullable=False)
+    temperature_c: Mapped[float] = mapped_column(Float, nullable=False)
+    humidity_pct: Mapped[float] = mapped_column(Float, nullable=False)
+    rainfall_mm: Mapped[float] = mapped_column(Float, nullable=False)
+    top_crop: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    recommendations_json: Mapped[list] = mapped_column(JSON, default=list)
+    is_sample_data: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)
+

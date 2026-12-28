@@ -1,6 +1,34 @@
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+SOIL_TYPES = (
+    "Black Soil",
+    "Red Soil",
+    "Sandy Soil",
+    "Sandy Loam",
+    "Clay Soil",
+    "Alluvial Soil",
+    "Laterite Soil",
+    "Mixed Soil",
+    "Other / Don't Know",
+)
+
+WATER_SOURCES = (
+    "Borewell",
+    "Open Well",
+    "Canal Irrigation",
+    "River / Lift Irrigation",
+    "Farm Pond / Tank",
+    "Rainwater Only",
+    "Other",
+)
+
+GROWING_SEASONS = (
+    "Kharif (June – October)",
+    "Rabi (November – February)",
+    "Summer (March – May)",
+)
 
 
 class SoilInput(BaseModel):
@@ -30,5 +58,33 @@ class RecommendRequest(SoilInput):
     district: Optional[str] = Field(None, max_length=80)
     subdistrict: Optional[str] = Field(None, max_length=100)
     village: Optional[str] = Field(None, max_length=80)
+    soil_type: Optional[str] = Field(None, max_length=60)
+    water_sources: list[str] = Field(default_factory=list)
+    growing_season: Optional[str] = Field(None, max_length=60)
     weather_source: WeatherSourceInfo = WeatherSourceInfo()
     is_sample_data: bool = False
+
+    @field_validator("soil_type")
+    @classmethod
+    def validate_soil_type(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and value not in SOIL_TYPES:
+            raise ValueError(f"Unsupported soil_type '{value}'. Allowed: {', '.join(SOIL_TYPES)}")
+        return value
+
+    @field_validator("water_sources")
+    @classmethod
+    def validate_water_sources(cls, values: list[str]) -> list[str]:
+        deduped: list[str] = []
+        for item in values:
+            if item not in WATER_SOURCES:
+                raise ValueError(f"Unsupported water source '{item}'. Allowed: {', '.join(WATER_SOURCES)}")
+            if item not in deduped:
+                deduped.append(item)
+        return deduped
+
+    @field_validator("growing_season")
+    @classmethod
+    def validate_growing_season(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and value not in GROWING_SEASONS:
+            raise ValueError(f"Unsupported growing_season '{value}'. Allowed: {', '.join(GROWING_SEASONS)}")
+        return value

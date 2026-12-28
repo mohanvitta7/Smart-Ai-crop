@@ -5,14 +5,15 @@ from datetime import datetime, timezone
 import logging
 import time
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from sqlalchemy.orm import Session
 
 from app import config
 from app.agriculture import agricultural_source_catalog
 from app.db.seed import seed_if_empty
-from app.db.session import init_db
+from app.db.session import get_db, init_db
 from app.districts import (
     find_district,
     find_district_by_code,
@@ -30,6 +31,7 @@ from app.routers.market_prices import router as market_prices_router
 from app.routers.platform import router as platform_router
 from app.schemas import RecommendRequest, SoilInput
 from app.services.scheduler_service import start_scheduler, stop_scheduler
+from app.services.suitability_service import persist_recommendation_log, rank_with_suitability
 from app.soil import analyze_soil
 from app.weather import ProviderNotConfigured, WeatherError, get_weather
 
@@ -317,16 +319,37 @@ def analyze(body: SoilInput):
 
 
 @app.post("/api/recommend")
-def recommend(body: RecommendRequest):
+def recommend(body: RecommendRequest, db: Session = Depends(get_db)):
     _need_model()
     if body.state and body.district and find_district(body.state, body.district) is None:
         raise HTTPException(422, f"'{body.district}' is not a district of {body.state}.")
     values = {"N": body.N, "P": body.P, "K": body.K, "temperature": body.temperature,
               "humidity": body.humidity, "ph": body.ph, "rainfall": body.rainfall}
     try:
-        recs = predictor.predict_top3(values)
+        all_candidates = predictor.predict_all(values)
     except ModelNotReady as e:
         raise HTTPException(503, str(e))
+    recs = rank_with_suitability(
+        all_candidates,
+        db,
+        state=body.state,
+        soil_type=body.soil_type,
+        water_sources=body.water_sources,
+        growing_season=body.growing_season,
+    )
+    persist_recommendation_log(
+        db,
+        state=body.state,
+        district=body.district,
+        subdistrict=body.subdistrict,
+        village=body.village,
+        soil_type=body.soil_type,
+        water_sources=body.water_sources,
+        growing_season=body.growing_season,
+        values=values,
+        recommendations=recs,
+        is_sample_data=body.is_sample_data,
+    )
     soil, fert = _soil_and_fertilizer(body.N, body.P, body.K, body.ph)
     return {
         "inputs": values,
@@ -335,6 +358,11 @@ def recommend(body: RecommendRequest):
             "district": body.district,
             "subdistrict": body.subdistrict,
             "village": body.village,
+        },
+        "farm_conditions": {
+            "soil_type": body.soil_type,
+            "water_sources": body.water_sources,
+            "growing_season": body.growing_season,
         },
         "soil_source": body.soil_source,
         "weather_source": body.weather_source.model_dump(),

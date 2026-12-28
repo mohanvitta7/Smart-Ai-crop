@@ -43,8 +43,20 @@ export interface FitItem {
   feature: string; label: string; unit: string; value: number; status: "within" | "below" | "above";
   typical_low: number; typical_high: number; median: number;
 }
+export interface CompatibilityBadge {
+  status: "High" | "Moderate" | "Low" | "Neutral";
+  score_pct: number;
+  note: string;
+}
 export interface Recommendation {
   rank: number; crop: string; score: number; score_percent: number;
+  ml_confidence_pct?: number;
+  suitability_score_pct?: number;
+  soil_compatibility?: CompatibilityBadge;
+  water_compatibility?: CompatibilityBadge;
+  season_compatibility?: CompatibilityBadge;
+  recommendation_reason?: string;
+  limitations?: string[];
   explanation: { summary: string; fit: FitItem[] };
 }
 export interface SoilParam {
@@ -62,6 +74,7 @@ export interface FertilizerAdvice {
 export interface RecommendResult {
   inputs: Record<string, number>;
   location: { state: string | null; district: string | null; subdistrict: string | null; village: string | null };
+  farm_conditions?: { soil_type: string | null; water_sources: string[]; growing_season: string | null };
   soil_source: SoilSource;
   weather_source: {
     mode: "manual" | "automatic"; provider?: string | null; source_label?: string | null;

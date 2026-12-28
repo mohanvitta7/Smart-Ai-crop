@@ -71,15 +71,15 @@ class CropPredictor:
             raise ModelNotReady("Model not trained yet. Run: python train_model.py")
         return [str(c) for c in self.model.classes_]
 
-    def predict_top3(self, values: dict) -> list[dict]:
+    def predict_all(self, values: dict) -> list[dict]:
         if not self.ready:
             raise ModelNotReady("Model not trained yet. Run: python train_model.py")
         X = pd.DataFrame([[values[f] for f in FEATURES]], columns=FEATURES)
-        probs = self.model.predict_proba(X)[0]          # vote share per crop class
-        top3 = np.argsort(probs)[::-1][:3]              # highest first
-        crops = self.model.classes_[top3]
+        probs = self.model.predict_proba(X)[0]
+        order = np.argsort(probs)[::-1]
+        crops = self.model.classes_[order]
         results = []
-        for rank, (crop, idx) in enumerate(zip(crops, top3), start=1):
+        for rank, (crop, idx) in enumerate(zip(crops, order), start=1):
             score = float(probs[idx])
             results.append({
                 "rank": rank,
@@ -89,6 +89,9 @@ class CropPredictor:
                 "explanation": self.explain(str(crop), values),
             })
         return results
+
+    def predict_top3(self, values: dict) -> list[dict]:
+        return self.predict_all(values)[:3]
 
     def explain(self, crop: str, values: dict) -> dict:
         """Compare inputs with the crop's typical (10th–90th percentile) range in the dataset."""
