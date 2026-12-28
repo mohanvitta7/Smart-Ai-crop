@@ -380,7 +380,7 @@ export default function Recommend() {
         {loadErr && <div className="lg:col-span-2"><Notice tone="error" title="Location data unavailable">{loadErr}</Notice></div>}
         {isSample && <div className="lg:col-span-2"><Notice tone="warn" title="Sample data loaded">These are demonstration values chosen to show every feature, not measurements. Results will be marked as sample data.</Notice></div>}
 
-        <section className="card space-y-4">
+        <section className="card lg:col-span-2 space-y-4">
           <h2 className="text-xl font-bold text-forest-900">Location</h2>
           <div>
             <label className="label" htmlFor="country">Country</label>
@@ -522,7 +522,7 @@ export default function Recommend() {
           </div>
         </section>
 
-        <section className="card space-y-4">
+        <section className="card lg:col-span-2 space-y-4">
           <h2 className="text-xl font-bold text-forest-900">Soil information</h2>
           <div>
             <label className="label" htmlFor="soil-source">Soil value source</label>
